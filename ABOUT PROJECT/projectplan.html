@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeRoute Development Plan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .fade-enter {
+            transition: opacity 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen font-sans">
+
+    <div class="max-w-6xl mx-auto p-8">
+        
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-4 rounded-lg">
+                    <i data-lucide="calendar" class="w-8 h-8 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-800">SafeRoute Development Plan</h1>
+                    <p class="text-gray-600 mt-2">8-Week Complete Implementation Guide</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i data-lucide="target" class="w-5 h-5 text-blue-600"></i>
+                        <span class="font-semibold text-gray-700">Duration</span>
+                    </div>
+                    <p class="text-2xl font-bold text-blue-600">8 Weeks</p>
+                </div>
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i data-lucide="code" class="w-5 h-5 text-green-600"></i>
+                        <span class="font-semibold text-gray-700">Platform</span>
+                    </div>
+                    <p class="text-2xl font-bold text-green-600">Flutter</p>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-lg">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-purple-600"></i>
+                        <span class="font-semibold text-gray-700">Features</span>
+                    </div>
+                    <p class="text-2xl font-bold text-purple-600">7 Core</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="weeks-container"></div>
+
+        <div class="bg-white rounded-xl shadow-lg p-6 mt-8">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h3 class="font-bold text-xl text-gray-800 mb-2">Ready to Build SafeRoute?</h3>
+                    <p class="text-gray-600">Follow this comprehensive 8-week plan to create a fully functional women's safety app.</p>
+                </div>
+                <button onclick="window.print()" class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2 transform hover:-translate-y-1 cursor-pointer">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    Download / Print Plan
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Structure
+        const weeks = [
+            {
+                week: 1,
+                title: "Project Setup & Authentication",
+                color: "bg-blue-500",
+                goals: ["Complete Flutter environment setup", "Initialize Firebase project", "Implement phone authentication", "Create basic app navigation structure"],
+                tasks: [
+                    { day: "Day 1-2", title: "Environment Setup & Project Initialization", items: ["Install Flutter SDK and Android Studio", "Create new Flutter project", "Setup Firebase project", "Add Firebase to Flutter app", "Test basic app launch"] },
+                    { day: "Day 3-4", title: "Phone Authentication Implementation", items: ["Create OTP login screen UI", "Implement phone number validation", "Integrate Firebase Phone Auth", "Handle auth states", "Test complete auth flow"] },
+                    { day: "Day 5-6", title: "User Profile & Contacts", items: ["Create user profile model", "Design profile setup screen", "Create emergency contacts screen", "Validate contacts (3-5 required)", "Store data in Firestore"] },
+                    { day: "Day 7", title: "Navigation Structure & Testing", items: ["Implement go_router", "Create route guards", "Setup bottom navigation bar", "Test complete user flow", "Prepare for Week 2"] }
+                ],
+                deliverables: ["Working phone auth system", "User profile storage", "Emergency contacts management", "Basic navigation"],
+                packages: ["firebase_core", "firebase_auth", "cloud_firestore", "provider", "go_router"]
+            },
+            {
+                week: 2,
+                title: "Google Maps Integration & Location",
+                color: "bg-green-500",
+                goals: ["Integrate Google Maps", "Implement real-time GPS tracking", "Create basic route display", "Setup location permissions"],
+                tasks: [
+                    { day: "Day 1-2", title: "Google Maps API Setup", items: ["Enable Maps SDK in Cloud Console", "Get API Keys", "Add google_maps_flutter", "Create MapScreen widget", "Test map display"] },
+                    { day: "Day 3-4", title: "GPS Location Services", items: ["Add geolocator package", "Request permissions", "Implement LocationService class", "Stream location updates", "Test tracking accuracy"] },
+                    { day: "Day 5-6", title: "Route Display & Directions", items: ["Integrate Directions API", "Calculate routes", "Display Polyline on map", "Add distance/duration display", "Create destination search"] },
+                    { day: "Day 7", title: "Location Sharing & Testing", items: ["Implement live location sharing", "Create shareable links", "Optimize battery usage", "Test map offline"] }
+                ],
+                deliverables: ["Functional Maps integration", "Real-time tracking", "Route calculation", "Location sharing"],
+                packages: ["google_maps_flutter", "geolocator", "permission_handler", "http", "geocoding"]
+            },
+            {
+                week: 3,
+                title: "Temporal Heat Maps & Safety Rating",
+                color: "bg-purple-500",
+                goals: ["Create safety rating system", "Implement time-based data storage", "Display heat maps on routes", "Build community features"],
+                tasks: [
+                    { day: "Day 1-2", title: "Database Schema & Model", items: ["Design Firestore collections", "Create SafetyRating model", "Implement area grid system", "Build rating submission UI", "Test data storage"] },
+                    { day: "Day 3-4", title: "Safety Data Aggregation", items: ["Create aggregation algorithm", "Implement weighted averages", "Build color coding logic (Green/Yellow/Red)", "Add data freshness filtering"] },
+                    { day: "Day 5-6", title: "Heat Map Visualization", items: ["Style Polylines by safety score", "Fetch scores for route segments", "Add map legend", "Optimize rendering"] },
+                    { day: "Day 7", title: "Community Rating UI", items: ["Create post-journey rating prompt", "Add contextual questions", "Implement anonymous rating", "Test submission flow"] }
+                ],
+                deliverables: ["Safety rating system", "Temporal heat maps", "Community contribution tracking", "Color-coded routes"],
+                packages: ["cloud_firestore", "intl"]
+            },
+            {
+                week: 4,
+                title: "Silent SOS - Shake Detection",
+                color: "bg-red-500",
+                goals: ["Implement shake detection", "Create pattern recognition", "Build emergency alert system", "Setup background service"],
+                tasks: [
+                    { day: "Day 1-2", title: "Accelerometer Integration", items: ["Add sensors_plus package", "Create ShakeDetectorService", "Calculate shake intensity", "Test basic detection", "Add vibration feedback"] },
+                    { day: "Day 3-4", title: "Pattern Recognition", items: ["Design Up-Down-Shake algorithm", "Track vertical movement sequence", "Implement pattern matcher", "Add timeout/reset logic", "Test thoroughly"] },
+                    { day: "Day 5-6", title: "Emergency Alert System", items: ["Implement SMS sending", "Add current GPS location", "Create automated call loop logic", "Add 3-second cancellation window"] },
+                    { day: "Day 7", title: "Background Service", items: ["Add background_service package", "Configure Android foreground service", "Handle iOS background tasks", "Test when app is closed"] }
+                ],
+                deliverables: ["Shake pattern detection", "Emergency SMS/Call system", "Background monitoring", "Photo capture"],
+                packages: ["sensors_plus", "url_launcher", "flutter_background_service", "vibration"]
+            },
+            {
+                week: 5,
+                title: "Voice-Activated Emergency",
+                color: "bg-orange-500",
+                goals: ["Implement speech recognition", "Create voice SOS trigger", "Build journey tracking", "Implement auto-call loop"],
+                tasks: [
+                    { day: "Day 1-2", title: "Speech Recognition Setup", items: ["Add speech_to_text package", "Request mic permissions", "Initialize language support (Hindi, Telugu, etc)", "Create keyword detector ('Help')"] },
+                    { day: "Day 3-4", title: "Journey Tracking", items: ["Create Journey model", "Build start UI with ETA", "Implement ETA calculation", "Add arrival geofencing", "Store active journey"] },
+                    { day: "Day 5-6", title: "Auto-Call Loop", items: ["Create AutoCallService", "Implement sequential calling logic", "Add 30s timer per contact", "Log call attempts", "Test loop flow"] },
+                    { day: "Day 7", title: "Integration & Testing", items: ["Connect Voice SOS to Shake SOS logic", "Test journey tracking accuracy", "Verify ETA calculations", "Optimize battery"] }
+                ],
+                deliverables: ["Voice-activated system", "Multi-language support", "Journey tracking", "Auto-call sequence"],
+                packages: ["speech_to_text", "flutter_local_notifications", "url_launcher"]
+            },
+            {
+                week: 6,
+                title: "Community Checkpoints",
+                color: "bg-teal-500",
+                goals: ["Implement checkpoint submission", "Create background monitoring", "Build checkpoint discovery", "Optimize performance"],
+                tasks: [
+                    { day: "Day 1-2", title: "Checkpoint Submission", items: ["Create Checkpoint model", "Design submission form", "Add camera integration", "Upload photos to Firebase Storage", "Handle duplicates"] },
+                    { day: "Day 3-4", title: "Verification System", items: ["Create verification UI", "Track user verifications", "Auto-verify after 3 confirmations", "Add rating system"] },
+                    { day: "Day 5-6", title: "Background Optimization", items: ["Refine background location tracking", "Implement battery optimization", "Add auto-restart on reboot", "Test service reliability"] },
+                    { day: "Day 7", title: "Map Display & Nav", items: ["Show verified markers on map", "Cluster markers for performance", "Filter by type (Police, Hospital)", "Navigate to nearest checkpoint"] }
+                ],
+                deliverables: ["Checkpoint system", "Background protection", "Map navigation", "Battery optimization"],
+                packages: ["image_picker", "firebase_storage", "workmanager"]
+            },
+            {
+                week: 7,
+                title: "UI/UX Polish & Settings",
+                color: "bg-indigo-500",
+                goals: ["Design polished UI", "Create settings screen", "Add customization", "Implement onboarding"],
+                tasks: [
+                    { day: "Day 1-2", title: "Settings Screen", items: ["Create settings UI", "Add feature toggles (Shake/Voice)", "Language selection", "Emergency contact management", "Privacy options"] },
+                    { day: "Day 3-4", title: "Onboarding", items: ["Create welcome screens", "Interactive shake tutorial", "Voice command demo", "Contact setup wizard"] },
+                    { day: "Day 5-6", title: "Dark Mode & Accessibility", items: ["Implement theme provider", "Create dark mode scheme", "Add font scaling", "Test with screen readers"] },
+                    { day: "Day 7", title: "Performance", items: ["Optimize map rendering", "Lazy load lists", "Cache images", "Check for memory leaks", "Compress assets"] }
+                ],
+                deliverables: ["Settings system", "Onboarding flow", "Dark mode", "Optimized performance"],
+                packages: ["shared_preferences", "provider", "cached_network_image"]
+            },
+            {
+                week: 8,
+                title: "Testing & Deployment",
+                color: "bg-pink-500",
+                goals: ["Complete testing", "Fix bugs", "Create documentation", "Prepare deployment"],
+                tasks: [
+                    { day: "Day 1-2", title: "Comprehensive Testing", items: ["Test all emergency features", "Verify GPS in all conditions", "Test permissions logic", "Stress test with data"] },
+                    { day: "Day 3-4", title: "Bug Fixes", items: ["Fix crashes/ANRs", "Handle network errors", "Resolve auth edge cases", "Fix UI on small screens"] },
+                    { day: "Day 5-6", title: "Documentation", items: ["Write in-app help", "Create user manual", "Write developer docs", "Prepare privacy policy"] },
+                    { day: "Day 7", title: "Deployment Prep", items: ["Update app icons", "Sign APK for release", "Optimize build size", "Prepare Play Store screenshots", "Demo video"] }
+                ],
+                deliverables: ["Fully tested app", "Documentation", "Release APK", "Store assets"],
+                packages: ["connectivity_plus"]
+            }
+        ];
+
+        // Rendering Logic
+        const container = document.getElementById('weeks-container');
+
+        weeks.forEach(week => {
+            const weekHtml = `
+                <div class="mb-6">
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden cursor-pointer transition-all hover:shadow-xl" onclick="toggleWeek(${week.week})">
+                        <div class="${week.color} p-6 text-white">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="bg-white bg-opacity-20 rounded-full w-12 h-12 flex items-center justify-center">
+                                        <span class="text-2xl font-bold">${week.week}</span>
+                                    </div>
+                                    <div>
+                                        <h2 class="text-2xl font-bold">${week.title}</h2>
+                                        <p class="text-white text-opacity-90 mt-1">${week.tasks.length} tasks • ${week.packages.length} packages</p>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-down" id="icon-${week.week}" class="w-6 h-6 transition-transform duration-300"></i>
+                            </div>
+                        </div>
+
+                        <div id="content-${week.week}" class="hidden p-6 border-t border-gray-100">
+                            
+                            <div class="mb-6">
+                                <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
+                                    <i data-lucide="target" class="w-5 h-5 text-blue-600"></i> Week Goals
+                                </h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    ${week.goals.map(goal => `
+                                        <div class="flex items-start gap-2 bg-blue-50 p-3 rounded-lg">
+                                            <i data-lucide="check-circle" class="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0"></i>
+                                            <span class="text-gray-700">${goal}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
+                                    <i data-lucide="calendar" class="w-5 h-5 text-green-600"></i> Daily Tasks
+                                </h3>
+                                <div class="space-y-3">
+                                    ${week.tasks.map((task, idx) => `
+                                        <div class="border-2 border-gray-200 rounded-lg overflow-hidden">
+                                            <div class="bg-gray-50 p-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleTask(event, '${week.week}-${idx}')">
+                                                <div class="flex items-center justify-between">
+                                                    <div>
+                                                        <span class="text-sm font-semibold text-blue-600">${task.day}</span>
+                                                        <h4 class="font-bold text-gray-800 mt-1">${task.title}</h4>
+                                                    </div>
+                                                    <i data-lucide="chevron-down" id="task-icon-${week.week}-${idx}" class="w-5 h-5 text-gray-600 transition-transform"></i>
+                                                </div>
+                                            </div>
+                                            <div id="task-content-${week.week}-${idx}" class="hidden p-4 bg-white">
+                                                <ul class="space-y-2">
+                                                    ${task.items.map(item => `
+                                                        <li class="flex items-start gap-2">
+                                                            <div class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                                                            <span class="text-gray-700">${item}</span>
+                                                        </li>
+                                                    `).join('')}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
+                                    <i data-lucide="book" class="w-5 h-5 text-purple-600"></i> Week Deliverables
+                                </h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    ${week.deliverables.map(del => `
+                                        <div class="flex items-start gap-2 bg-purple-50 p-3 rounded-lg">
+                                            <i data-lucide="check-circle" class="w-5 h-5 text-purple-600 mt-0.5 flex-shrink-0"></i>
+                                            <span class="text-gray-700">${del}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
+                                    <i data-lucide="package" class="w-5 h-5 text-orange-600"></i> Required Packages
+                                </h3>
+                                <div class="flex flex-wrap gap-2">
+                                    ${week.packages.map(pkg => `
+                                        <span class="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-sm font-medium">${pkg}</span>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += weekHtml;
+        });
+
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Interaction Functions
+        function toggleWeek(id) {
+            const content = document.getElementById(`content-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            
+            // Close others (optional - keeping simple toggle for now)
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                content.classList.add('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function toggleTask(event, id) {
+            event.stopPropagation(); // Prevent triggering the week toggle
+            const content = document.getElementById(`task-content-${id}`);
+            const icon = document.getElementById(`task-icon-${id}`);
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                content.classList.add('hidden');
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+    </script>
+</body>
+</html>

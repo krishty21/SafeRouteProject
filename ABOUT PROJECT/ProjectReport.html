@@ -1,0 +1,657 @@
+import React from 'react';
+import { FileText, Download } from 'lucide-react';
+
+export default function SafeRouteReport() {
+  const downloadPDF = () => {
+    const content = document.getElementById('report-content');
+    window.print();
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 p-8">
+      <div className="max-w-5xl mx-auto bg-white rounded-lg shadow-xl">
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-8 rounded-t-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl font-bold mb-2">SafeRoute</h1>
+              <p className="text-xl text-blue-100">AI-Powered Women's Safety Companion</p>
+              <p className="text-sm text-blue-200 mt-2">Mobile Application Development - Capstone Project Report</p>
+            </div>
+            <button 
+              onClick={downloadPDF}
+              className="bg-white text-blue-600 px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:bg-blue-50 transition"
+            >
+              <Download size={20} />
+              Print PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="report-content" className="p-8 space-y-8">
+          {/* Executive Summary */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Executive Summary
+            </h2>
+            <p className="text-gray-700 leading-relaxed">
+              SafeRoute is a community-driven safety application designed to enhance personal security for women, 
+              elderly individuals, and vulnerable populations in India. The app leverages crowdsourced data, 
+              real-time GPS tracking, and intelligent emergency response mechanisms to create safer navigation 
+              experiences and rapid emergency assistance.
+            </p>
+          </section>
+
+          {/* Problem Statement */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Problem Statement
+            </h2>
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-4">
+              <p className="text-gray-700 leading-relaxed">
+                <strong>Key Issues:</strong>
+              </p>
+              <ul className="list-disc list-inside mt-2 space-y-2 text-gray-700">
+                <li>Lack of real-time safety information for routes based on time of day</li>
+                <li>Delayed emergency response due to manual dialing/messaging</li>
+                <li>Elderly individuals struggle with complex emergency procedures</li>
+                <li>No community-verified safe checkpoint system</li>
+                <li>Language barriers in emergency situations</li>
+              </ul>
+            </div>
+          </section>
+
+          {/* Target Users */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Target Users & Stakeholders
+            </h2>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="bg-purple-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-purple-800 mb-3">Primary Users</h3>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">1.</span>
+                    <div>
+                      <strong className="text-gray-800">Women (18-60 years)</strong>
+                      <p className="text-sm text-gray-600">Working professionals, students, homemakers who travel daily</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">2.</span>
+                    <div>
+                      <strong className="text-gray-800">Elderly People (60+ years)</strong>
+                      <p className="text-sm text-gray-600">Senior citizens who may have medical emergencies or need assistance</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-600 font-bold">3.</span>
+                    <div>
+                      <strong className="text-gray-800">Children/Teens (13-17 years)</strong>
+                      <p className="text-sm text-gray-600">Students traveling to schools/coaching centers</p>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="bg-green-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-green-800 mb-3">Support Network</h3>
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">1.</span>
+                    <div>
+                      <strong className="text-gray-800">Emergency Contacts</strong>
+                      <p className="text-sm text-gray-600">Family members, friends who receive SOS alerts</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">2.</span>
+                    <div>
+                      <strong className="text-gray-800">Community Members</strong>
+                      <p className="text-sm text-gray-600">Local users who contribute safety ratings and verify checkpoints</p>
+                    </div>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">3.</span>
+                    <div>
+                      <strong className="text-gray-800">Local Authorities</strong>
+                      <p className="text-sm text-gray-600">Police, security personnel monitoring critical alerts</p>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* Core Features */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Core Features & Implementation
+            </h2>
+            
+            <div className="space-y-6">
+              {/* Feature 1 */}
+              <div className="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition">
+                <h3 className="text-2xl font-bold text-blue-700 mb-3">1. Temporal Heat Maps</h3>
+                <p className="text-gray-700 mb-4">
+                  Visual representation of route safety that changes based on time of day, crowd-sourced from community reports.
+                </p>
+                <div className="bg-blue-50 p-4 rounded">
+                  <p className="font-semibold text-gray-800 mb-2">Technical Implementation:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li>Google Maps API for map rendering and route display</li>
+                    <li>Firestore database to store safety ratings per location-time combination</li>
+                    <li>Custom overlay layer on maps using Polylines with color coding (Green=Safe, Yellow=Moderate, Red=Unsafe)</li>
+                    <li>Algorithm: Aggregate user reports in 3-hour time slots per location</li>
+                  </ul>
+                  <p className="font-semibold text-gray-800 mt-3 mb-2">Flutter Packages:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">google_maps_flutter</code> - Map integration</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">cloud_firestore</code> - Real-time database</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Feature 2 */}
+              <div className="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition">
+                <h3 className="text-2xl font-bold text-blue-700 mb-3">2. Silent SOS (Shake Pattern Detection)</h3>
+                <p className="text-gray-700 mb-4">
+                  Discreet emergency alert triggered by shaking phone in specific pattern: <strong>Up-Down-Shake × 2</strong>
+                </p>
+                <div className="bg-blue-50 p-4 rounded">
+                  <p className="font-semibold text-gray-800 mb-2">Technical Implementation:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li>Accelerometer sensor to detect phone movement patterns</li>
+                    <li>Pattern recognition: Detect vertical movement (Y-axis) followed by multi-directional shake (X, Y, Z axes), repeated twice within 3 seconds</li>
+                    <li>On pattern match: Capture current GPS location, trigger SMS to emergency contacts, initiate auto-call loop</li>
+                    <li>Background service to keep sensor active even when app is minimized</li>
+                  </ul>
+                  <p className="font-semibold text-gray-800 mt-3 mb-2">Flutter Packages:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">sensors_plus</code> - Accelerometer access</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">flutter_background_service</code> - Background detection</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">url_launcher</code> - SMS and call triggering</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Feature 3 */}
+              <div className="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition">
+                <h3 className="text-2xl font-bold text-blue-700 mb-3">3. Community Verified Checkpoints</h3>
+                <p className="text-gray-700 mb-4">
+                  Safe stops marked by community: police stations, hospitals, 24/7 shops, verified through multiple user confirmations.
+                </p>
+                <div className="bg-blue-50 p-4 rounded">
+                  <p className="font-semibold text-gray-800 mb-2">Technical Implementation:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li>Custom map markers for different checkpoint types (color-coded icons)</li>
+                    <li>User submission system with photo upload capability</li>
+                    <li>Verification threshold: Minimum 3 users must verify before checkpoint appears</li>
+                    <li>Rating system for each checkpoint (1-5 stars)</li>
+                  </ul>
+                  <p className="font-semibold text-gray-800 mt-3 mb-2">Flutter Packages:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">image_picker</code> - Camera integration</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">firebase_storage</code> - Image storage</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Feature 4 */}
+              <div className="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition">
+                <h3 className="text-2xl font-bold text-blue-700 mb-3">4. Voice-Activated Emergency</h3>
+                <p className="text-gray-700 mb-4">
+                  Say "help" in native language (Telugu, Hindi, English, Tamil, etc.) to trigger emergency alerts.
+                </p>
+                <div className="bg-blue-50 p-4 rounded">
+                  <p className="font-semibold text-gray-800 mb-2">Technical Implementation:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li>Continuous speech recognition in background (low battery mode)</li>
+                    <li>Keyword detection for emergency phrases in multiple languages</li>
+                    <li>On detection: Same actions as Silent SOS (GPS + SMS + calls)</li>
+                    <li>User can configure custom emergency phrases</li>
+                  </ul>
+                  <p className="font-semibold text-gray-800 mt-3 mb-2">Flutter Packages:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">speech_to_text</code> - Voice recognition</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">permission_handler</code> - Microphone permissions</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Feature 5 */}
+              <div className="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition">
+                <h3 className="text-2xl font-bold text-blue-700 mb-3">5. Auto-Call Loop</h3>
+                <p className="text-gray-700 mb-4">
+                  If user doesn't reach home within expected time, automatically calls emergency contacts in sequence.
+                </p>
+                <div className="bg-blue-50 p-4 rounded">
+                  <p className="font-semibold text-gray-800 mb-2">Technical Implementation:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li>User sets destination and estimated arrival time when starting journey</li>
+                    <li>GPS tracking monitors progress; if ETA exceeded by 15 minutes, send warning notification</li>
+                    <li>If no response after 5 minutes, initiate auto-calls to emergency contacts (priority order)</li>
+                    <li>Each contact called for 30 seconds; if unanswered, move to next contact</li>
+                    <li>Loop continues until someone answers or user cancels</li>
+                  </ul>
+                  <p className="font-semibold text-gray-800 mt-3 mb-2">Flutter Packages:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">geolocator</code> - GPS tracking and geofencing</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">flutter_local_notifications</code> - Alerts</li>
+                    <li><code className="bg-gray-200 px-2 py-1 rounded">url_launcher</code> - Automated calling</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Technical Architecture */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Technical Architecture
+            </h2>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-gray-800 mb-3">Frontend</h3>
+                <ul className="space-y-2 text-gray-700">
+                  <li><strong>Framework:</strong> Flutter (Dart)</li>
+                  <li><strong>State Management:</strong> Provider / Riverpod</li>
+                  <li><strong>Navigation:</strong> go_router</li>
+                  <li><strong>UI Components:</strong> Material Design 3</li>
+                </ul>
+              </div>
+
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-gray-800 mb-3">Backend & Database</h3>
+                <ul className="space-y-2 text-gray-700">
+                  <li><strong>Backend:</strong> Firebase (BaaS)</li>
+                  <li><strong>Database:</strong> Cloud Firestore</li>
+                  <li><strong>Authentication:</strong> Firebase Auth (Phone OTP)</li>
+                  <li><strong>Storage:</strong> Firebase Storage (images)</li>
+                  <li><strong>Cloud Functions:</strong> For complex operations</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-6 bg-yellow-50 border-l-4 border-yellow-500 p-4">
+              <h3 className="text-xl font-bold text-gray-800 mb-3">Key APIs & Services</h3>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <p className="font-semibold text-gray-800">Google Maps Platform:</p>
+                  <ul className="list-disc list-inside text-sm text-gray-700 mt-1">
+                    <li>Maps SDK for Flutter</li>
+                    <li>Directions API</li>
+                    <li>Places API</li>
+                    <li>Geolocation API</li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-800">Device Features:</p>
+                  <ul className="list-disc list-inside text-sm text-gray-700 mt-1">
+                    <li>Accelerometer sensor</li>
+                    <li>GPS/Location services</li>
+                    <li>Camera</li>
+                    <li>Microphone (speech)</li>
+                    <li>SMS & Phone calling</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Data Collection & Privacy */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Data Collection & Privacy
+            </h2>
+            
+            <div className="space-y-4">
+              <div className="bg-indigo-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-indigo-800 mb-3">Data Collected from Users</h3>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <p className="font-semibold text-gray-800 mb-2">During Registration:</p>
+                    <ul className="list-disc list-inside text-sm text-gray-700 space-y-1">
+                      <li>Phone number (for OTP verification)</li>
+                      <li>Name</li>
+                      <li>Emergency contacts (3-5 numbers)</li>
+                      <li>Preferred language</li>
+                      <li>Profile photo (optional)</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-gray-800 mb-2">During App Usage:</p>
+                    <ul className="list-disc list-inside text-sm text-gray-700 space-y-1">
+                      <li>Real-time GPS location (only when app is active)</li>
+                      <li>Route safety ratings submitted by user</li>
+                      <li>Checkpoint verifications</li>
+                      <li>Photos of checkpoints (optional)</li>
+                      <li>Emergency alert history</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-green-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-green-800 mb-3">Data Handling & Security</h3>
+                <ul className="space-y-2 text-gray-700">
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">✓</span>
+                    <span><strong>Encryption:</strong> All data encrypted in transit (HTTPS) and at rest (Firebase encryption)</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">✓</span>
+                    <span><strong>Location Privacy:</strong> Exact location never shared publicly; only aggregated area-level safety data visible</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">✓</span>
+                    <span><strong>Emergency Contacts:</strong> Stored locally on device with encrypted backup on Firebase</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">✓</span>
+                    <span><strong>Data Retention:</strong> Location history deleted after 30 days; user can manually clear anytime</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">✓</span>
+                    <span><strong>Permissions:</strong> Request only necessary permissions with clear explanations</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600 font-bold">✓</span>
+                    <span><strong>GDPR Compliance:</strong> Users can export or delete all their data</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="bg-red-50 p-6 rounded-lg">
+                <h3 className="text-xl font-bold text-red-800 mb-3">Required Permissions (Android/iOS)</h3>
+                <div className="grid md:grid-cols-2 gap-4 text-sm">
+                  <ul className="space-y-2 text-gray-700">
+                    <li><strong>Location:</strong> ACCESS_FINE_LOCATION, ACCESS_BACKGROUND_LOCATION</li>
+                    <li><strong>Camera:</strong> CAMERA permission</li>
+                    <li><strong>Microphone:</strong> RECORD_AUDIO</li>
+                    <li><strong>Phone:</strong> CALL_PHONE</li>
+                  </ul>
+                  <ul className="space-y-2 text-gray-700">
+                    <li><strong>SMS:</strong> SEND_SMS</li>
+                    <li><strong>Storage:</strong> READ/WRITE_EXTERNAL_STORAGE</li>
+                    <li><strong>Sensors:</strong> (No explicit permission needed)</li>
+                    <li><strong>Internet:</strong> INTERNET</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* User Journey */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              User Journey & Use Cases
+            </h2>
+            
+            <div className="space-y-6">
+              <div className="border-l-4 border-purple-500 pl-6">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Scenario 1: Daily Commute Safety</h3>
+                <p className="text-gray-700 text-sm leading-relaxed">
+                  <strong>User:</strong> Priya, 28-year-old software engineer in Hyderabad<br/>
+                  <strong>Situation:</strong> Needs to travel from office to home at 9 PM<br/>
+                  <strong>Journey:</strong>
+                </p>
+                <ol className="list-decimal list-inside mt-2 space-y-1 text-sm text-gray-700">
+                  <li>Opens SafeRoute app and searches destination</li>
+                  <li>Views heat map showing her usual route has "moderate risk" at 9 PM</li>
+                  <li>Selects alternate route shown as "safe" with verified checkpoints</li>
+                  <li>Enables auto-call loop with 30-minute ETA</li>
+                  <li>Starts journey with real-time tracking shared with family</li>
+                  <li>Reaches home safely; app auto-notifies emergency contacts</li>
+                </ol>
+              </div>
+
+              <div className="border-l-4 border-blue-500 pl-6">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Scenario 2: Emergency Situation</h3>
+                <p className="text-gray-700 text-sm leading-relaxed">
+                  <strong>User:</strong> Elderly person feeling threatened<br/>
+                  <strong>Journey:</strong>
+                </p>
+                <ol className="list-decimal list-inside mt-2 space-y-1 text-sm text-gray-700">
+                  <li>Discretely performs shake pattern (Up-Down-Shake × 2)</li>
+                  <li>Phone vibrates once to confirm detection (silent feedback)</li>
+                  <li>App captures current GPS location and takes photo from front camera</li>
+                  <li>SMS sent to all emergency contacts with location link</li>
+                  <li>Automated calls initiated to contacts in priority order</li>
+                  <li>Alert sent to nearby SafeRoute users for immediate help</li>
+                </ol>
+              </div>
+
+              <div className="border-l-4 border-green-500 pl-6">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">Scenario 3: Community Contribution</h3>
+                <p className="text-gray-700 text-sm leading-relaxed">
+                  <strong>User:</strong> Local resident wanting to help community<br/>
+                  <strong>Journey:</strong>
+                </p>
+                <ol className="list-decimal list-inside mt-2 space-y-1 text-sm text-gray-700">
+                  <li>After safe travel, app prompts to rate route safety</li>
+                  <li>User gives 4-star safety rating for time slot (7-8 PM)</li>
+                  <li>Notices new 24/7 pharmacy; submits as safe checkpoint</li>
+                  <li>Takes photo, adds details (opening hours, contact)</li>
+                  <li>Checkpoint pending verification by 2 more users</li>
+                  <li>Receives notification when checkpoint is verified and helps 50+ users</li>
+                </ol>
+              </div>
+            </div>
+          </section>
+
+          {/* Benefits */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Impact & Benefits
+            </h2>
+            
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="bg-gradient-to-br from-purple-100 to-purple-50 p-6 rounded-lg">
+                <h3 className="text-lg font-bold text-purple-800 mb-3">For Primary Users</h3>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li>✓ Increased confidence in traveling alone</li>
+                  <li>✓ Data-driven route decisions</li>
+                  <li>✓ Faster emergency response (seconds vs minutes)</li>
+                  <li>✓ Elderly-friendly (minimal tech knowledge needed)</li>
+                </ul>
+              </div>
+
+              <div className="bg-gradient-to-br from-blue-100 to-blue-50 p-6 rounded-lg">
+                <h3 className="text-lg font-bold text-blue-800 mb-3">For Support Network</h3>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li>✓ Peace of mind for families</li>
+                  <li>✓ Real-time location awareness</li>
+                  <li>✓ Instant emergency notifications</li>
+                  <li>✓ Ability to provide timely help</li>
+                </ul>
+              </div>
+
+              <div className="bg-gradient-to-br from-green-100 to-green-50 p-6 rounded-lg">
+                <h3 className="text-lg font-bold text-green-800 mb-3">For Community</h3>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li>✓ Collective safety improvement</li>
+                  <li>✓ Identification of problem areas</li>
+                  <li>✓ Resource for local authorities</li>
+                  <li>✓ Social responsibility & empowerment</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* Lab Tasks Coverage */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Lab Tasks Coverage
+            </h2>
+            
+            <div className="bg-gray-50 p-6 rounded-lg">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b-2 border-gray-300">
+                    <th className="text-left py-2 px-4 font-bold text-gray-800">Lab Task</th>
+                    <th className="text-left py-2 px-4 font-bold text-gray-800">Implementation in SafeRoute</th>
+                  </tr>
+                </thead>
+                <tbody className="text-gray-700">
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 2: Interactive icons, User input, Screen navigation, Camera, Audio/Video</td>
+                    <td className="py-3 px-4">Navigation between screens, Camera for checkpoint photos, Emergency contact input forms, Interactive map icons</td>
+                  </tr>
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 3: Inter-app navigation, Google Maps, Phone calls</td>
+                    <td className="py-3 px-4">Google Maps integration for routes, Auto-call feature for emergencies, Row/Column/ListView layouts throughout UI</td>
+                  </tr>
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 4: Map integration using Google Maps</td>
+                    <td className="py-3 px-4">Core feature - Temporal heat maps, Route display, Checkpoint markers on maps</td>
+                  </tr>
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 5: Speech-to-Text, Native language support</td>
+                    <td className="py-3 px-4">Voice-activated emergency ("help" command), Support for Telugu/Hindi/Tamil/English</td>
+                  </tr>
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 6: SMS OTP Verification, Permissions, SMS handling</td>
+                    <td className="py-3 px-4">Phone authentication during registration, SMS alerts to emergency contacts, Permission management</td>
+                  </tr>
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 7: GPS-enabled Application</td>
+                    <td className="py-3 px-4">Real-time location tracking, Route monitoring, Geofencing for auto-call trigger, Location sharing</td>
+                  </tr>
+                  <tr className="border-b border-gray-200">
+                    <td className="py-3 px-4">Task 8: Capstone Project for elderly/community</td>
+                    <td className="py-3 px-4">✓ Addresses safety for women & elderly | ✓ Community-driven approach | ✓ Solves real local problems</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Technical Challenges */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Technical Challenges & Solutions
+            </h2>
+            
+            <div className="space-y-4">
+              <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
+                <h3 className="font-bold text-gray-800 mb-2">Challenge 1: Battery Drain from Continuous Sensors</h3>
+                <p className="text-sm text-gray-700">
+                  <strong>Solution:</strong> Implement adaptive sampling - reduce accelerometer polling rate when phone is stationary, 
+                  use geofencing instead of continuous GPS, implement low-power mode when battery is below 20%.
+                </p>
+              </div>
+
+              <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
+                <h3 className="font-bold text-gray-800 mb-2">Challenge 2: False Positive Shake Detection</h3>
+                <p className="text-sm text-gray-700">
+                  <strong>Solution:</strong> Require specific pattern (Up-Down-Shake × 2) instead of random shaking, 
+                  add 3-second confirmation window where user can cancel, implement machine learning to distinguish 
+                  intentional vs. accidental patterns over time.
+                </p>
+              </div>
+
+              <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
+                <h3 className="font-bold text-gray-800 mb-2">Challenge 3: Data Privacy & Location Sharing</h3>
+                <p className="text-sm text-gray-700">
+                  <strong>Solution:</strong> Never store exact coordinates publicly - only aggregate safety ratings by area grids (500m × 500m), 
+                  anonymize all user contributions, give users complete control over location sharing settings.
+                </p>
+              </div>
+
+              <div className="bg-orange-50 border-l-4 border-orange-500 p-4">
+                <h3 className="font-bold text-gray-800 mb-2">Challenge 4: Spam/Fake Safety Reports</h3>
+                <p className="text-sm text-gray-700">
+                  <strong>Solution:</strong> Implement reputation system - users gain trust score based on accurate reports, 
+                  require minimum 3 users to verify checkpoints, use weighted averaging for safety ratings where trusted 
+                  users have more influence.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Future Enhancements */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Future Enhancements (Post-MVP)
+            </h2>
+            
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="bg-indigo-50 p-4 rounded-lg">
+                <h3 className="font-bold text-indigo-800 mb-2">Phase 2 Features</h3>
+                <ul className="space-y-1 text-sm text-gray-700">
+                  <li>• AI-powered route recommendations based on user history</li>
+                  <li>• Integration with local police stations for verified alerts</li>
+                  <li>• Live video streaming to emergency contacts during alerts</li>
+                  <li>• Smart watch companion app for wearable SOS</li>
+                </ul>
+              </div>
+
+              <div className="bg-purple-50 p-4 rounded-lg">
+                <h3 className="font-bold text-purple-800 mb-2">Phase 3 Features</h3>
+                <ul className="space-y-1 text-sm text-gray-700">
+                  <li>• Crowd-sourced "safe accompaniment" matching for shared routes</li>
+                  <li>• Integration with ride-sharing for safety ratings of drivers</li>
+                  <li>• Predictive alerts based on crime data and time patterns</li>
+                  <li>• Blockchain-based immutable emergency event logging</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* Conclusion */}
+          <section>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4 border-b-2 border-blue-600 pb-2">
+              Conclusion
+            </h2>
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-lg">
+              <p className="text-gray-700 leading-relaxed mb-4">
+                SafeRoute represents a comprehensive solution to personal safety challenges faced by vulnerable 
+                populations in India. By combining real-time location intelligence, community-driven data, and 
+                innovative emergency response mechanisms, the app empowers users to make informed decisions about 
+                their travel routes while providing rapid assistance in crisis situations.
+              </p>
+              <p className="text-gray-700 leading-relaxed mb-4">
+                The project successfully integrates all required lab tasks while addressing genuine community needs. 
+                Its elderly-friendly design (voice commands, simple shake patterns) ensures accessibility, while the 
+                community verification system builds a trusted safety network.
+              </p>
+              <p className="text-gray-700 leading-relaxed font-semibold">
+                With careful implementation over 8 weeks, SafeRoute can become a valuable tool for enhancing public 
+                safety and fostering community solidarity.
+              </p>
+            </div>
+          </section>
+
+          {/* Footer */}
+          <section className="text-center text-sm text-gray-500 pt-8 border-t border-gray-200">
+            <p>Mobile Application Development - Capstone Project</p>
+            <p className="mt-1">SafeRoute: AI-Powered Women's Safety Companion</p>
+            <p className="mt-1">Document Version 1.0 | January 2026</p>
+          </section>
+        </div>
+      </div>
+
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #report-content, #report-content * {
+            visibility: visible;
+          }
+          #report-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          button {
+            display: none !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
