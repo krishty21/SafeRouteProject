@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'safety_model.dart'; // Ensures we use the model created earlier
+import 'safety_service.dart';
 
 class SafetyRatingScreen extends StatefulWidget {
   final LatLng location;
@@ -23,39 +22,49 @@ class _SafetyRatingScreenState extends State<SafetyRatingScreen> {
     "Harassment",
     "Safe & Crowded",
     "Police Presence",
-    "Good Lighting"
+    "Good Lighting",
   ];
 
   Future<void> _submitRating() async {
     setState(() => _isSubmitting = true);
 
     try {
-      // Create the data object using the model we defined
-      final ratingData = SafetyRating(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
+      // Use the SafetyService to submit rating
+      final safetyService = SafetyService();
+
+      await safetyService.submitRating(
         latitude: widget.location.latitude,
         longitude: widget.location.longitude,
         rating: _rating,
         tags: _selectedTags.join(", "),
-        timestamp: DateTime.now(),
       );
 
-      // Save to Firestore
-      await FirebaseFirestore.instance
-          .collection('safety_ratings')
-          .add(ratingData.toMap());
+      // Get info about recent ratings
+      final recentCount = await safetyService.getRecentRatingsCount(
+        latitude: widget.location.latitude,
+        longitude: widget.location.longitude,
+      );
+
+      final timeSlot = safetyService.calculateTimeSlot();
+      final timeSlotDesc = safetyService.getTimeSlotDescription(timeSlot);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Rating submitted! Thank you for contributing.")),
+          SnackBar(
+            content: Text(
+              "Rating submitted for $timeSlotDesc! "
+              "${recentCount > 1 ? '$recentCount users rated this area recently.' : 'You\'re the first to rate this area!'}",
+            ),
+            duration: const Duration(seconds: 4),
+          ),
         );
         Navigator.pop(context); // Go back to map
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Error: $e")),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Error: $e")));
         setState(() => _isSubmitting = false);
       }
     }
@@ -75,7 +84,7 @@ class _SafetyRatingScreenState extends State<SafetyRatingScreen> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
-            
+
             // Star Rating UI
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -92,12 +101,20 @@ class _SafetyRatingScreenState extends State<SafetyRatingScreen> {
                 );
               }),
             ),
-            Center(child: Text("Rating: $_rating/5", style: const TextStyle(fontSize: 16, color: Colors.grey))),
+            Center(
+              child: Text(
+                "Rating: $_rating/5",
+                style: const TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+            ),
             const SizedBox(height: 30),
 
-            const Text("What did you observe?", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+            const Text(
+              "What did you observe?",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
             const SizedBox(height: 10),
-            
+
             // Choice Chips for Tags
             Wrap(
               spacing: 8,
@@ -121,9 +138,9 @@ class _SafetyRatingScreenState extends State<SafetyRatingScreen> {
                 );
               }).toList(),
             ),
-            
+
             const Spacer(),
-            
+
             // Submit Button
             SizedBox(
               width: double.infinity,
@@ -132,11 +149,16 @@ class _SafetyRatingScreenState extends State<SafetyRatingScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _rating < 3 ? Colors.red : Colors.green,
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 child: _isSubmitting
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text("Submit Rating", style: TextStyle(fontSize: 18, color: Colors.white)),
+                    : const Text(
+                        "Submit Rating",
+                        style: TextStyle(fontSize: 18, color: Colors.white),
+                      ),
               ),
             ),
           ],
