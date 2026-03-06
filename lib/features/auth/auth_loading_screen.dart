@@ -12,7 +12,6 @@ class AuthLoadingScreen extends StatefulWidget {
 
 class _AuthLoadingScreenState extends State<AuthLoadingScreen> {
   final UserProfileService _userProfileService = UserProfileService();
-  String? _error;
 
   @override
   void initState() {
@@ -33,10 +32,10 @@ class _AuthLoadingScreenState extends State<AuthLoadingScreen> {
 
       context.go(profileCompleted ? '/home' : '/profile-setup');
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Unable to load account data. Please try again.';
-      });
+      debugPrint('Auth bootstrap failed, routing to profile setup: $e');
+      if (mounted) {
+        context.go('/profile-setup');
+      }
     }
   }
 
@@ -46,32 +45,14 @@ class _AuthLoadingScreenState extends State<AuthLoadingScreen> {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: _error == null
-              ? const Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('Loading your SafeRoute profile...'),
-                  ],
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      color: Colors.red,
-                      size: 40,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _resolveInitialRoute,
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Loading your SafeRoute profile...'),
+            ],
+          ),
         ),
       ),
     );

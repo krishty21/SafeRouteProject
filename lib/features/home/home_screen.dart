@@ -1,12 +1,14 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../checkpoints/checkpoint_model.dart';
@@ -49,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _showLegend = true;
   bool _isLoadingRoute = false;
   bool _isSavingCheckpoint = false;
+  bool _checkpointLoadErrorShown = false;
 
   Set<Marker> get _allMarkers => {
     ..._checkpointMarkers,
@@ -130,6 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _showSnackBar(routeResult['error'] as String? ?? 'No route found.');
         setState(() => _isLoadingRoute = false);
         return;
+      }
+      final warning = routeResult['warning'] as String?;
+      if (warning != null && warning.isNotEmpty) {
+        _showSnackBar(warning);
       }
 
       final points = routeResult['points'] as List<LatLng>;
@@ -253,30 +260,38 @@ class _HomeScreenState extends State<HomeScreen> {
         .streamVerifiedCheckpoints(
           type: _checkpointFilter == 'all' ? null : _checkpointFilter,
         )
-        .listen((checkpoints) {
-          if (!mounted) return;
-          setState(() {
-            _checkpointMarkers
-              ..clear()
-              ..addAll(
-                checkpoints.map(
-                  (checkpoint) => Marker(
-                    markerId: MarkerId('checkpoint_${checkpoint.id}'),
-                    position: checkpoint.location,
-                    icon: BitmapDescriptor.defaultMarkerWithHue(
-                      _checkpointHue(checkpoint.type),
+        .listen(
+          (checkpoints) {
+            if (!mounted) return;
+            _checkpointLoadErrorShown = false;
+            setState(() {
+              _checkpointMarkers
+                ..clear()
+                ..addAll(
+                  checkpoints.map(
+                    (checkpoint) => Marker(
+                      markerId: MarkerId('checkpoint_${checkpoint.id}'),
+                      position: checkpoint.location,
+                      icon: BitmapDescriptor.defaultMarkerWithHue(
+                        _checkpointHue(checkpoint.type),
+                      ),
+                      infoWindow: InfoWindow(
+                        title: checkpoint.name,
+                        snippet:
+                            '${checkpoint.type.toUpperCase()} | Verifications: ${checkpoint.verificationCount}',
+                      ),
+                      onTap: () => _showCheckpointDetails(checkpoint),
                     ),
-                    infoWindow: InfoWindow(
-                      title: checkpoint.name,
-                      snippet:
-                          '${checkpoint.type.toUpperCase()} | Verifications: ${checkpoint.verificationCount}',
-                    ),
-                    onTap: () => _showCheckpointDetails(checkpoint),
                   ),
-                ),
-              );
-          });
-        });
+                );
+            });
+          },
+          onError: (error) {
+            if (!mounted || _checkpointLoadErrorShown) return;
+            _checkpointLoadErrorShown = true;
+            _showSnackBar('Unable to load checkpoints right now.');
+          },
+        );
   }
 
   double _checkpointHue(String type) {
@@ -372,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final nameController = TextEditingController();
     final descriptionController = TextEditingController();
     String selectedType = 'police';
-    File? imageFile;
+    XFile? imageFile;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -442,16 +457,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 OutlinedButton.icon(
                   onPressed: () async {
                     final picked = await ImagePicker().pickImage(
-                      source: ImageSource.camera,
+                      source: kIsWeb ? ImageSource.gallery : ImageSource.camera,
                       imageQuality: 75,
                     );
                     if (picked != null) {
-                      setSheetState(() => imageFile = File(picked.path));
+                      setSheetState(() => imageFile = picked);
                     }
                   },
                   icon: const Icon(Icons.camera_alt),
                   label: Text(
-                    imageFile == null ? 'Capture Photo' : 'Photo Captured',
+                    imageFile == null
+                        ? (kIsWeb ? 'Select Photo' : 'Capture Photo')
+                        : 'Photo Selected',
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -489,7 +506,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               }
                             } catch (_) {
-                              _showSnackBar('Checkpoint submission failed.');
+                              _showSnackBar(
+                                'Checkpoint submission failed. Check Storage rules and try again.',
+                              );
                             } finally {
                               if (mounted) {
                                 setState(() => _isSavingCheckpoint = false);
@@ -622,9 +641,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final link =
         'https://maps.google.com/?q=${_currentLocation!.latitude},${_currentLocation!.longitude}';
-    await SharePlus.instance.share(
-      ShareParams(text: 'Track me on SafeRoute: $link'),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: 'Track me on SafeRoute: $link'),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: link));
+      _showSnackBar('Share not supported here. Link copied to clipboard.');
+    }
   }
 
   Future<void> _logout() async {
@@ -635,9 +659,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showSnackBar(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.fixed),
+    );
   }
 
   @override
@@ -646,6 +672,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final timeSlotDesc = _safetyService.getTimeSlotDescription(currentTimeSlot);
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       appBar: AppBar(
         title: const Text('SafeRoute'),
         actions: [
@@ -777,78 +804,83 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ],
       ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          FloatingActionButton(
-            heroTag: 'legend',
-            onPressed: () => setState(() => _showLegend = !_showLegend),
-            child: Icon(_showLegend ? Icons.visibility_off : Icons.visibility),
-          ),
-          const SizedBox(height: 10),
-          if (_destination != null && !_isLoadingRoute)
-            FloatingActionButton.extended(
-              heroTag: 'directions',
-              onPressed: _fetchDirections,
-              icon: const Icon(Icons.directions),
-              label: const Text('Get Directions'),
+      floatingActionButton: PointerInterceptor(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FloatingActionButton(
+              heroTag: 'legend',
+              onPressed: () => setState(() => _showLegend = !_showLegend),
+              child: Icon(
+                _showLegend ? Icons.visibility_off : Icons.visibility,
+              ),
             ),
-          if (_destination != null) const SizedBox(height: 10),
-          if (_destination != null && _activeJourney == null)
-            FloatingActionButton.extended(
-              heroTag: 'journey_start',
-              onPressed: _startJourney,
-              backgroundColor: Colors.indigo,
-              icon: const Icon(Icons.timelapse),
-              label: const Text('Start Journey'),
-            ),
-          if (_destination != null && _activeJourney == null)
             const SizedBox(height: 10),
-          FloatingActionButton.extended(
-            heroTag: 'nearest_checkpoint',
-            onPressed: _navigateToNearestCheckpoint,
-            backgroundColor: Colors.teal,
-            icon: const Icon(Icons.local_hospital),
-            label: const Text('Nearest Checkpoint'),
-          ),
-          const SizedBox(height: 10),
-          FloatingActionButton.extended(
-            heroTag: 'add_checkpoint',
-            onPressed: _addCheckpoint,
-            backgroundColor: Colors.orange,
-            icon: const Icon(Icons.add_location_alt),
-            label: const Text('Add Checkpoint'),
-          ),
-          const SizedBox(height: 10),
-          if (_polylines.isNotEmpty)
+            if (_destination != null && !_isLoadingRoute)
+              FloatingActionButton.extended(
+                heroTag: 'directions',
+                onPressed: _fetchDirections,
+                icon: const Icon(Icons.directions),
+                label: const Text('Get Directions'),
+              ),
+            if (_destination != null) const SizedBox(height: 10),
+            if (_destination != null && _activeJourney == null)
+              FloatingActionButton.extended(
+                heroTag: 'journey_start',
+                onPressed: _startJourney,
+                backgroundColor: Colors.indigo,
+                icon: const Icon(Icons.timelapse),
+                label: const Text('Start Journey'),
+              ),
+            if (_destination != null && _activeJourney == null)
+              const SizedBox(height: 10),
             FloatingActionButton.extended(
-              heroTag: 'clear_route',
-              onPressed: _clearRoute,
-              backgroundColor: Colors.grey,
-              icon: const Icon(Icons.clear),
-              label: const Text('Clear Route'),
+              heroTag: 'nearest_checkpoint',
+              onPressed: _navigateToNearestCheckpoint,
+              backgroundColor: Colors.teal,
+              icon: const Icon(Icons.local_hospital),
+              label: const Text('Nearest Checkpoint'),
             ),
-          if (_polylines.isNotEmpty) const SizedBox(height: 10),
-          FloatingActionButton.extended(
-            heroTag: 'rate_location',
-            onPressed: () {
-              if (_currentLocation == null) {
-                _showSnackBar('Waiting for GPS location...');
-                return;
-              }
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      SafetyRatingScreen(location: _currentLocation!),
-                ),
-              );
-            },
-            backgroundColor: Colors.green,
-            icon: const Icon(Icons.star),
-            label: const Text('Rate Location'),
-          ),
-        ],
+            const SizedBox(height: 10),
+            FloatingActionButton.extended(
+              heroTag: 'add_checkpoint',
+              onPressed: _addCheckpoint,
+              backgroundColor: Colors.orange,
+              icon: const Icon(Icons.add_location_alt),
+              label: const Text('Add Checkpoint'),
+            ),
+            const SizedBox(height: 10),
+            if (_polylines.isNotEmpty)
+              FloatingActionButton.extended(
+                heroTag: 'clear_route',
+                onPressed: _clearRoute,
+                backgroundColor: Colors.grey,
+                icon: const Icon(Icons.clear),
+                label: const Text('Clear Route'),
+              ),
+            if (_polylines.isNotEmpty) const SizedBox(height: 10),
+            FloatingActionButton.extended(
+              heroTag: 'rate_location',
+              onPressed: () {
+                if (_currentLocation == null) {
+                  _showSnackBar('Waiting for GPS location...');
+                  return;
+                }
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        SafetyRatingScreen(location: _currentLocation!),
+                  ),
+                );
+              },
+              backgroundColor: Colors.green,
+              icon: const Icon(Icons.star),
+              label: const Text('Rate Location'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,10 +1,11 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'checkpoint_model.dart';
 
@@ -25,17 +26,23 @@ class CheckpointService {
       _firestore.collection('checkpoints');
 
   Stream<List<Checkpoint>> streamVerifiedCheckpoints({String? type}) {
-    Query<Map<String, dynamic>> query = _checkpoints
-        .where('isVerified', isEqualTo: true)
-        .orderBy('createdAt', descending: true);
+    final normalizedType = (type ?? '').trim().toLowerCase();
+    final filterByType = normalizedType.isNotEmpty && normalizedType != 'all';
 
-    if (type != null && type.isNotEmpty && type != 'all') {
-      query = query.where('type', isEqualTo: type);
-    }
+    // Keep this query index-safe for fresh Firestore projects.
+    return _checkpoints.where('isVerified', isEqualTo: true).snapshots().map((
+      snapshot,
+    ) {
+      final checkpoints = snapshot.docs.map(Checkpoint.fromSnapshot).where((
+        checkpoint,
+      ) {
+        if (!filterByType) return true;
+        return checkpoint.type == normalizedType;
+      }).toList();
 
-    return query.snapshots().map(
-      (snapshot) => snapshot.docs.map(Checkpoint.fromSnapshot).toList(),
-    );
+      checkpoints.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return checkpoints;
+    });
   }
 
   Future<CheckpointSubmissionResult> submitCheckpoint({
@@ -43,7 +50,7 @@ class CheckpointService {
     required String type,
     required String description,
     required LatLng location,
-    File? imageFile,
+    XFile? imageFile,
   }) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -64,10 +71,11 @@ class CheckpointService {
 
     String? photoUrl;
     if (imageFile != null) {
+      final Uint8List bytes = await imageFile.readAsBytes();
       final ref = _storage.ref().child(
         'checkpoint_photos/${DateTime.now().millisecondsSinceEpoch}.jpg',
       );
-      await ref.putFile(imageFile);
+      await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
       photoUrl = await ref.getDownloadURL();
     }
 
@@ -125,15 +133,13 @@ class CheckpointService {
     required LatLng from,
     String? type,
   }) async {
-    Query<Map<String, dynamic>> query = _checkpoints
+    final normalizedType = (type ?? '').trim().toLowerCase();
+    final filterByType = normalizedType.isNotEmpty && normalizedType != 'all';
+
+    final snapshot = await _checkpoints
         .where('isVerified', isEqualTo: true)
-        .limit(100);
-
-    if (type != null && type.isNotEmpty && type != 'all') {
-      query = query.where('type', isEqualTo: type);
-    }
-
-    final snapshot = await query.get();
+        .limit(200)
+        .get();
     if (snapshot.docs.isEmpty) return null;
 
     Checkpoint? nearest;
@@ -141,6 +147,7 @@ class CheckpointService {
 
     for (final doc in snapshot.docs) {
       final checkpoint = Checkpoint.fromSnapshot(doc);
+      if (filterByType && checkpoint.type != normalizedType) continue;
       final distance = Geolocator.distanceBetween(
         from.latitude,
         from.longitude,
@@ -163,7 +170,6 @@ class CheckpointService {
   }) async {
     final snapshot = await _checkpoints
         .where('type', isEqualTo: type.trim().toLowerCase())
-        .orderBy('createdAt', descending: true)
         .limit(50)
         .get();
 
