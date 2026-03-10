@@ -61,6 +61,14 @@ dependencies:
   share_plus: ^11.1.0
   pointer_interceptor: ^0.10.1+2
 
+  # Background Execution & Notifications
+  flutter_background_service: ^5.0.7
+  flutter_local_notifications: ^19.0.1
+  workmanager: ^0.9.0
+
+  # XML parsing (GDACS RSS feed)
+  xml: ^6.5.0
+
   # Utilities
   intl: ^0.20.1
 

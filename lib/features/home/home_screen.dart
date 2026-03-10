@@ -7,12 +7,19 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/constants/api_keys.dart';
 import '../checkpoints/checkpoint_model.dart';
 import '../checkpoints/checkpoint_service.dart';
+import '../checkpoints/places_service.dart';
+import '../disaster/disaster_model.dart';
+import '../disaster/disaster_service.dart';
+import '../environment/environment_data_service.dart';
+import '../environment/environment_model.dart';
 import '../journey/journey_model.dart';
 import '../journey/journey_service.dart';
 import 'directions_service.dart';
@@ -34,24 +41,32 @@ class _HomeScreenState extends State<HomeScreen> {
   final DirectionsService _directionsService = DirectionsService();
   final CheckpointService _checkpointService = CheckpointService();
   final JourneyService _journeyService = JourneyService();
+  final EnvironmentDataService _envService = EnvironmentDataService();
+  final DisasterService _disasterService = DisasterService();
+  final PlacesService _placesService = PlacesService();
 
   final Set<Polyline> _polylines = {};
   final Set<Marker> _checkpointMarkers = {};
+  final Set<Circle> _disasterCircles = {};
   Marker? _currentMarker;
   Marker? _destinationMarker;
   StreamSubscription<List<Checkpoint>>? _checkpointSubscription;
   StreamSubscription<JourneySession?>? _journeySubscription;
+  StreamSubscription<DisasterAlert?>? _disasterSubscription;
   Timer? _journeyMonitorTimer;
 
   LatLng? _currentLocation;
   LatLng? _destination;
   JourneySession? _activeJourney;
+  DisasterAlert? _activeDisaster;
+  EnvironmentData? _envData;
   String _checkpointFilter = 'all';
   String? _routeInfo;
   bool _showLegend = true;
   bool _isLoadingRoute = false;
   bool _isSavingCheckpoint = false;
   bool _checkpointLoadErrorShown = false;
+  bool _showHeatMap = false;
 
   Set<Marker> get _allMarkers => {
     ..._checkpointMarkers,
@@ -65,12 +80,42 @@ class _HomeScreenState extends State<HomeScreen> {
     _getCurrentLocation();
     _subscribeToCheckpoints();
     _watchJourney();
+    _subscribeToDisasterAlerts();
+  }
+
+  void _subscribeToDisasterAlerts() {
+    _disasterSubscription = _disasterService.alertStream.listen((alert) {
+      if (!mounted) return;
+      setState(() {
+        _activeDisaster = alert;
+        _disasterCircles.clear();
+        if (alert != null && alert.epicenter != null) {
+          _disasterCircles.add(
+            Circle(
+              circleId: const CircleId('disaster_zone'),
+              center: alert.epicenter!,
+              radius: 500,
+              fillColor: Colors.red.withValues(alpha: 0.25),
+              strokeColor: Colors.red,
+              strokeWidth: 2,
+            ),
+          );
+          _showSnackBar('⚠️ ${alert.eventName} active nearby. Stay alert!');
+          // Re-fetch directions to show updated route info with disaster warning
+          if (_destination != null && _polylines.isNotEmpty) {
+            _fetchDirections();
+          }
+        }
+      });
+    });
   }
 
   @override
   void dispose() {
     _checkpointSubscription?.cancel();
     _journeySubscription?.cancel();
+    _disasterSubscription?.cancel();
+    _disasterService.dispose();
     _journeyMonitorTimer?.cancel();
     super.dispose();
   }
@@ -107,6 +152,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final mapController = await _controller.future;
       await mapController.animateCamera(CameraUpdate.newLatLng(current));
+
+      // Fetch environment data once GPS is ready
+      final envData = await _envService.fetchForLocation(current);
+      if (mounted && envData != null) {
+        setState(() => _envData = envData);
+      }
+
+      // Check for active disaster alerts
+      await _disasterService.checkAndNotify(location: current);
     } catch (e) {
       _showSnackBar('Unable to fetch GPS location.');
     }
@@ -144,10 +198,19 @@ class _HomeScreenState extends State<HomeScreen> {
         routePoints: points,
       );
 
+      // Build route info string with optional AQI and disaster warnings
+      String routeInfo =
+          '${routeResult['distance'] as String} | ${routeResult['duration'] as String}';
+      if (_envData != null && _envData!.aqiIndex >= 4) {
+        routeInfo += '  ⚠️ ${_envData!.aqiLabel} Air Quality';
+      }
+      if (_activeDisaster != null) {
+        routeInfo += '  🚨 Disaster Zone Nearby';
+      }
+
       setState(() {
         _polylines.clear();
-        _routeInfo =
-            '${routeResult['distance'] as String} | ${routeResult['duration'] as String}';
+        _routeInfo = routeInfo;
 
         for (int i = 0; i < safetyData.length - 1; i++) {
           final current = safetyData[i];
@@ -535,25 +598,69 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final nearest = await _checkpointService.findNearestCheckpoint(
+    // Step 1: Try community Firestore checkpoints first
+    final firestoreResult = await _checkpointService.findNearestCheckpoint(
       from: _currentLocation!,
       type: _checkpointFilter == 'all' ? null : _checkpointFilter,
     );
 
-    if (nearest == null) {
-      _showSnackBar('No verified checkpoints found.');
+    LatLng? destinationLocation;
+    String? destinationName;
+    bool usedPlacesFallback = false;
+
+    if (firestoreResult != null) {
+      final distanceMeters = Geolocator.distanceBetween(
+        _currentLocation!.latitude,
+        _currentLocation!.longitude,
+        firestoreResult.location.latitude,
+        firestoreResult.location.longitude,
+      );
+
+      if (distanceMeters <= 2000) {
+        // Use Firestore checkpoint if it is within 2 km
+        destinationLocation = firestoreResult.location;
+        destinationName = firestoreResult.name;
+      }
+    }
+
+    // Step 2: Fallback to Google Places API if no nearby Firestore checkpoint
+    if (destinationLocation == null &&
+        _checkpointFilter != 'all' &&
+        _checkpointFilter != 'safe_stop') {
+      _showSnackBar(
+        'Searching Google Places for nearest $_checkpointFilter...',
+      );
+      final placesResult = await _placesService.findNearestPlace(
+        origin: _currentLocation!,
+        placeType: _checkpointFilter,
+      );
+      if (placesResult != null) {
+        destinationLocation = placesResult.location;
+        destinationName = '${placesResult.name} (via Google Places)';
+        usedPlacesFallback = true;
+      }
+    }
+
+    if (destinationLocation == null) {
+      _showSnackBar(
+        'No checkpoints or nearby ${_checkpointFilter == 'all' ? 'locations' : _checkpointFilter} found.',
+      );
       return;
     }
 
     setState(() {
-      _destination = nearest.location;
+      _destination = destinationLocation;
       _destinationMarker = Marker(
         markerId: const MarkerId('destination'),
-        position: nearest.location,
+        position: destinationLocation!,
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-        infoWindow: InfoWindow(title: nearest.name),
+        infoWindow: InfoWindow(title: destinationName ?? 'Checkpoint'),
       );
     });
+
+    if (usedPlacesFallback) {
+      _showSnackBar('Navigating to $destinationName');
+    }
     await _fetchDirections();
   }
 
@@ -666,6 +773,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Set<TileOverlay> _buildTileOverlays() {
+    if (!_showHeatMap) return {};
+    return {
+      TileOverlay(
+        tileOverlayId: const TileOverlayId('heat_map'),
+        tileProvider: _OwMTileProvider(),
+        transparency: 0.5,
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentTimeSlot = _safetyService.calculateTimeSlot();
@@ -720,8 +838,112 @@ class _HomeScreenState extends State<HomeScreen> {
             myLocationButtonEnabled: true,
             polylines: _polylines,
             markers: _allMarkers,
+            circles: _disasterCircles,
+            tileOverlays: _buildTileOverlays(),
             onTap: _onMapTap,
           ),
+          // --- AQI / Environment banner ---
+          if (_envData != null)
+            Positioned(
+              top: 8,
+              left: 80,
+              right: 80,
+              child: GestureDetector(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text('Environment Info'),
+                    content: Text(_envData!.fullDescription),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _envData!.bannerColor.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 4,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.air, color: Colors.white, size: 14),
+                      const SizedBox(width: 4),
+                      Text(
+                        _envData!.description,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          // --- Active disaster warning banner ---
+          if (_activeDisaster != null)
+            Positioned(
+              top: 36,
+              left: 80,
+              right: 80,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade700.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.warning_amber,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        '🚨 ${_activeDisaster!.eventName}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (_showLegend)
             Positioned(
               top: 16,
@@ -844,6 +1066,40 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 10),
             FloatingActionButton.extended(
+              heroTag: 'toggle_heatmap',
+              onPressed: () {
+                setState(() {
+                  _showHeatMap = !_showHeatMap;
+                });
+                _showSnackBar(_showHeatMap ? 'Heat map ON' : 'Heat map OFF');
+              },
+              backgroundColor: _showHeatMap ? Colors.redAccent : Colors.white,
+              icon: Icon(
+                Icons.thermostat,
+                color: _showHeatMap ? Colors.white : Colors.redAccent,
+              ),
+              label: Text(
+                'Heat Map',
+                style: TextStyle(
+                  color: _showHeatMap ? Colors.white : Colors.black87,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            FloatingActionButton.extended(
+              heroTag: 'test_disaster',
+              onPressed: () {
+                _disasterService.testAlert(
+                  _currentLocation ?? _defaultLocation,
+                );
+                _showSnackBar('Simulating Disaster Alert...');
+              },
+              backgroundColor: Colors.red.shade900,
+              icon: const Icon(Icons.warning_amber),
+              label: const Text('Test Disaster'),
+            ),
+            const SizedBox(height: 10),
+            FloatingActionButton.extended(
               heroTag: 'add_checkpoint',
               onPressed: _addCheckpoint,
               backgroundColor: Colors.orange,
@@ -897,5 +1153,22 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+}
+
+class _OwMTileProvider implements TileProvider {
+  _OwMTileProvider();
+
+  @override
+  Future<Tile> getTile(int x, int y, int? zoom) async {
+    final url =
+        'https://tile.openweathermap.org/map/temp_new/$zoom/$x/$y.png?appid=$kOpenWeatherApiKey';
+    try {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        return Tile(256, 256, response.bodyBytes);
+      }
+    } catch (_) {}
+    return TileProvider.noTile;
   }
 }

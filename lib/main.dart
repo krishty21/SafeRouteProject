@@ -6,12 +6,18 @@ import 'firebase_options.dart';
 import 'features/emergency/shake_detector_service.dart';
 import 'features/emergency/voice_emergency_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/services/notification_service.dart';
+import 'core/services/background_service_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase before running the app
+  // Initialize Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Initialize notification channels & background services (SOS + disaster poll)
+  await NotificationService.instance.initialize();
+  await BackgroundServiceManager.initializeBackgroundServices();
 
   runApp(const SafeRouteApp());
 }
