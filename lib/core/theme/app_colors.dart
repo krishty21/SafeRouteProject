@@ -1,40 +1,46 @@
+// lib/core/theme/app_colors.dart
 import 'package:flutter/material.dart';
 
-/// SafeRoute color palette optimized for safety-focused UI
 class AppColors {
   AppColors._();
 
-  // Primary Colors
-  static const Color primary = Color(0xFF6200EA);
-  static const Color primaryDark = Color(0xFF4A00B8);
-  static const Color primaryLight = Color(0xFF7C4DFF);
+  // Brand palette — deep teal/indigo for trust, safety, authority
+  static const Color primary = Color(0xFF1A237E);       // deep indigo
+  static const Color primaryDark = Color(0xFF0D1457);
+  static const Color primaryLight = Color(0xFF3949AB);
+  static const Color accent = Color(0xFF00BCD4);        // teal accent
 
-  // Safety Status Colors
-  static const Color safe = Color(0xFF10B981); // Emerald green
-  static const Color moderate = Color(0xFFF59E0B); // Amber
-  static const Color unsafe = Color(0xFFEF4444); // Red
-  static const Color noData = Color(0xFF9CA3AF); // Gray
+  // Safety status
+  static const Color safe = Color(0xFF10B981);
+  static const Color moderate = Color(0xFFF59E0B);
+  static const Color unsafe = Color(0xFFEF4444);
+  static const Color noData = Color(0xFF9CA3AF);
 
-  // Semantic Colors
+  // Semantic
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
   static const Color info = Color(0xFF3B82F6);
 
-  // Background Colors
-  static const Color background = Color(0xFFF9FAFB);
+  // Surfaces
+  static const Color background = Color(0xFFF0F4FF);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceVariant = Color(0xFFF3F4F6);
+  static const Color surfaceVariant = Color(0xFFE8EDF9);
+  static const Color cardSurface = Color(0xFFFFFFFF);
 
-  // Text Colors
-  static const Color textPrimary = Color(0xFF111827);
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color textDisabled = Color(0xFF9CA3AF);
+  // Text
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF475569);
+  static const Color textDisabled = Color(0xFF94A3B8);
   static const Color textOnPrimary = Color(0xFFFFFFFF);
 
-  // Border & Divider
-  static const Color border = Color(0xFFE5E7EB);
-  static const Color divider = Color(0xFFE5E7EB);
+  // Borders
+  static const Color border = Color(0xFFCBD5E1);
+  static const Color divider = Color(0xFFE2E8F0);
+
+  // Emergency
+  static const Color emergencyRed = Color(0xFFDC2626);
+  static const Color emergencyRedLight = Color(0xFFFEE2E2);
 
   // Gradients
   static const LinearGradient primaryGradient = LinearGradient(
@@ -43,40 +49,34 @@ class AppColors {
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient backgroundGradient = LinearGradient(
-    colors: [Color(0xFFF9FAFB), Color(0xFFE0E7FF)],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [Color(0xFF1A237E), Color(0xFF283593), Color(0xFF00BCD4)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
   );
 
   static const LinearGradient safeGradient = LinearGradient(
-    colors: [Color(0xFF10B981), Color(0xFF34D399)],
+    colors: [Color(0xFF059669), Color(0xFF10B981)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient warningGradient = LinearGradient(
-    colors: [Color(0xFFF59E0B), Color(0xFFFBBF24)],
+    colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient dangerGradient = LinearGradient(
-    colors: [Color(0xFFEF4444), Color(0xFFF87171)],
+    colors: [Color(0xFFDC2626), Color(0xFFEF4444)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  // Overlay Colors
+  // Overlay
   static Color overlay(double opacity) =>
       Colors.black.withValues(alpha: opacity);
-  static const Color scrim = Color(0x80000000);
 
-  // Map Colors
-  static const Color currentLocationMarker = Color(0xFF3B82F6);
-  static const Color destinationMarker = Color(0xFFEF4444);
-
-  /// Get safety color based on score (0-5)
   static Color getSafetyColor(double score) {
     if (score == 0) return noData;
     if (score >= 4.0) return safe;
@@ -84,7 +84,6 @@ class AppColors {
     return unsafe;
   }
 
-  /// Get gradient for safety score
   static LinearGradient getSafetyGradient(double score) {
     if (score >= 4.0) return safeGradient;
     if (score >= 2.5) return warningGradient;

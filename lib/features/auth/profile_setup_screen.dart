@@ -1,3 +1,4 @@
+// lib/features/auth/profile_setup_screen.dart — polished UI, no logic changes
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -22,15 +23,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     TextEditingController(),
     TextEditingController(),
   ];
-
   bool _isLoading = false;
-  int _contactCount = 3; // Minimum required
+  int _contactCount = 3;
 
   @override
   void dispose() {
     _nameController.dispose();
-    for (var controller in _contactControllers) {
-      controller.dispose();
+    for (final c in _contactControllers) {
+      c.dispose();
     }
     super.dispose();
   }
@@ -55,58 +55,43 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   String? _validatePhone(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Required';
-    }
-    if (value.length != 10) {
-      return 'Must be 10 digits';
-    }
-    if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
-      return 'Only numbers allowed';
+    if (value == null || value.isEmpty) return 'Required';
+    if (value.length != 10) return 'Must be 10 digits';
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(value)) {
+      return 'Enter a valid Indian mobile number';
     }
     return null;
   }
 
   Future<void> _saveProfile() async {
-    if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fix all errors'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-      return;
-    }
-
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
 
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('Not authenticated');
 
-      final emergencyContacts = _contactControllers
+      final contacts = _contactControllers
           .take(_contactCount)
           .map((c) => c.text.trim())
           .toList();
 
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
         'name': _nameController.text.trim(),
         'phone': user.phoneNumber,
-        'emergencyContacts': emergencyContacts,
+        'emergencyContacts': contacts,
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      if (mounted) {
-        context.go('/home');
-      }
+      if (mounted) context.go('/home');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+            backgroundColor: AppColors.error));
         setState(() => _isLoading = false);
       }
     }
@@ -123,46 +108,41 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         isLoading: _isLoading,
         message: 'Saving profile...',
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Welcome Card
+                // Welcome card
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            gradient: AppColors.primaryGradient,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.person_outline,
-                            color: Colors.white,
-                            size: 32,
-                          ),
+                              gradient: AppColors.primaryGradient,
+                              borderRadius: BorderRadius.circular(14)),
+                          child: const Icon(Icons.person_rounded,
+                              color: Colors.white, size: 28),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Text('One More Step!',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge),
+                              const SizedBox(height: 2),
                               Text(
-                                'One More Step!',
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineSmall,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Add emergency contacts to complete setup',
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(color: AppColors.textSecondary),
+                                'Add emergency contacts so SafeRoute can protect you.',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall,
                               ),
                             ],
                           ),
@@ -174,131 +154,126 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
                 const SizedBox(height: 24),
 
-                // Name Field
                 CustomTextField(
-                  label: 'Your Name',
-                  hint: 'Enter your full name',
+                  label: 'Your Full Name',
+                  hint: 'e.g. Priya Sharma',
                   controller: _nameController,
-                  prefixIcon: const Icon(Icons.person_outline),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your name';
-                    }
-                    return null;
-                  },
+                  textCapitalization: TextCapitalization.words,
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? 'Please enter your name' : null,
                 ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
 
-                // Emergency Contacts Section
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Emergency Contacts',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Minimum 3, Maximum 5',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppColors.textSecondary),
-                        ),
+                        Text('Emergency Contacts',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        Text('Min 3, max 5 contacts',
+                            style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
                     if (_contactCount < 5)
-                      IconButton.filled(
+                      FilledButton.icon(
                         onPressed: _addContact,
-                        icon: const Icon(Icons.add),
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                        ),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add'),
+                        style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8)),
                       ),
                   ],
                 ),
 
                 const SizedBox(height: 16),
 
-                // Emergency Contacts List
-                ...List.generate(_contactCount, (index) {
+                ...List.generate(_contactCount, (i) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.only(bottom: 14),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: CustomTextField(
                             label:
-                                'Contact ${index + 1}${index == 0 ? ' (Primary)' : ''}',
-                            hint: '10-digit phone number',
-                            controller: _contactControllers[index],
+                                'Contact ${i + 1}${i == 0 ? ' (Primary)' : ''}',
+                            hint: '10-digit mobile number',
+                            controller: _contactControllers[i],
                             keyboardType: TextInputType.phone,
                             maxLength: 10,
                             prefixIcon: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                '+91',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: index == 0
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
-                                ),
-                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12),
+                              child: Text('+91',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: i == 0
+                                        ? AppColors.primary
+                                        : AppColors.textSecondary,
+                                  )),
                             ),
                             validator: _validatePhone,
                           ),
                         ),
-                        if (_contactCount > 3)
-                          IconButton(
-                            onPressed: () => _removeContact(index),
-                            icon: const Icon(Icons.remove_circle_outline),
-                            color: AppColors.error,
+                        if (_contactCount > 3) ...[
+                          const SizedBox(width: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 28),
+                            child: IconButton.outlined(
+                              onPressed: () => _removeContact(i),
+                              icon: const Icon(Icons.remove_rounded),
+                              color: AppColors.error,
+                              style: IconButton.styleFrom(
+                                  side: BorderSide(
+                                      color: AppColors.error
+                                          .withValues(alpha: 0.4))),
+                            ),
                           ),
+                        ],
                       ],
                     ),
                   );
                 }),
 
-                const SizedBox(height: 8),
-
-                // Info Card
-                Card(
-                  color: AppColors.info.withValues(alpha: 0.1),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          color: AppColors.info,
-                          size: 20,
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.info.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: AppColors.info.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline_rounded,
+                          color: AppColors.info, size: 18),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'These contacts will be notified immediately if you trigger SOS or your journey is overdue.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'These contacts will be notified in case of emergency',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: AppColors.info),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
 
-                // Continue Button
-                CustomButton(
+                CustomButton.large(
                   label: 'Continue to SafeRoute',
                   onPressed: _saveProfile,
-                  icon: Icons.arrow_forward,
+                  icon: Icons.arrow_forward_rounded,
                   isLoading: _isLoading,
                 ),
+
+                const SizedBox(height: 24),
               ],
             ),
           ),

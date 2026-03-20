@@ -15,9 +15,16 @@ void main() async {
   // Initialize Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Initialize notification channels & background services (SOS + disaster poll)
+  // Initialize notification channels first (creates Android channels)
   await NotificationService.instance.initialize();
-  await BackgroundServiceManager.initializeBackgroundServices();
+
+  // Initialize background services — wrapped in try-catch so a foreground-
+  // service permission error on first launch doesn't crash the whole app.
+  try {
+    await BackgroundServiceManager.initializeBackgroundServices();
+  } catch (e) {
+    debugPrint('[main] Background service init failed (non-fatal): $e');
+  }
 
   runApp(const SafeRouteApp());
 }

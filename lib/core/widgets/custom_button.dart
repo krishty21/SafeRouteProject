@@ -1,16 +1,10 @@
+// lib/core/widgets/custom_button.dart
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 enum ButtonVariant { primary, secondary, text, danger }
 
 class CustomButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final ButtonVariant variant;
-  final IconData? icon;
-  final bool isLoading;
-  final bool isFullWidth;
-
   const CustomButton({
     super.key,
     required this.label,
@@ -19,87 +13,120 @@ class CustomButton extends StatelessWidget {
     this.icon,
     this.isLoading = false,
     this.isFullWidth = true,
+    this.size = _ButtonSize.regular,
   });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final ButtonVariant variant;
+  final IconData? icon;
+  final bool isLoading;
+  final bool isFullWidth;
+  final _ButtonSize size;
+
+  // Convenience constructors
+  factory CustomButton.large({
+    required String label,
+    VoidCallback? onPressed,
+    IconData? icon,
+    bool isLoading = false,
+    ButtonVariant variant = ButtonVariant.primary,
+  }) =>
+      CustomButton(
+        label: label,
+        onPressed: onPressed,
+        icon: icon,
+        isLoading: isLoading,
+        variant: variant,
+        size: _ButtonSize.large,
+      );
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return _buildLoadingButton();
+    final child = isLoading ? _buildLoading() : _buildChild();
+    final vPad =
+        size == _ButtonSize.large ? 18.0 : 15.0;
+
+    Widget btn;
+    switch (variant) {
+      case ButtonVariant.primary:
+        btn = ElevatedButton(
+          onPressed: isLoading ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            padding:
+                EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14)),
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor:
+                AppColors.primary.withValues(alpha: 0.5),
+          ),
+          child: child,
+        );
+      case ButtonVariant.secondary:
+        btn = OutlinedButton(
+          onPressed: isLoading ? null : onPressed,
+          style: OutlinedButton.styleFrom(
+            padding:
+                EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14)),
+            side: const BorderSide(color: AppColors.primary, width: 1.5),
+          ),
+          child: child,
+        );
+      case ButtonVariant.text:
+        btn = TextButton(
+          onPressed: isLoading ? null : onPressed,
+          child: child,
+        );
+      case ButtonVariant.danger:
+        btn = ElevatedButton(
+          onPressed: isLoading ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            padding:
+                EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14)),
+            backgroundColor: AppColors.error,
+            foregroundColor: Colors.white,
+          ),
+          child: child,
+        );
     }
 
-    final button = switch (variant) {
-      ButtonVariant.primary => _buildPrimaryButton(),
-      ButtonVariant.secondary => _buildSecondaryButton(),
-      ButtonVariant.text => _buildTextButton(),
-      ButtonVariant.danger => _buildDangerButton(),
-    };
-
-    return isFullWidth
-        ? SizedBox(width: double.infinity, child: button)
-        : button;
+    return isFullWidth ? SizedBox(width: double.infinity, child: btn) : btn;
   }
 
-  Widget _buildPrimaryButton() {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: AppColors.textDisabled,
-        elevation: 0,
-      ),
-      child: _buildButtonChild(),
-    );
-  }
-
-  Widget _buildSecondaryButton() {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: AppColors.primary, width: 2),
-        foregroundColor: AppColors.primary,
-      ),
-      child: _buildButtonChild(),
-    );
-  }
-
-  Widget _buildTextButton() {
-    return TextButton(onPressed: onPressed, child: _buildButtonChild());
-  }
-
-  Widget _buildDangerButton() {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.error,
-        foregroundColor: Colors.white,
-      ),
-      child: _buildButtonChild(),
-    );
-  }
-
-  Widget _buildButtonChild() {
+  Widget _buildChild() {
     if (icon != null) {
       return Row(
         mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon, size: 20), const SizedBox(width: 8), Text(label)],
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 8),
+          Text(label),
+        ],
       );
     }
     return Text(label);
   }
 
-  Widget _buildLoadingButton() {
-    return ElevatedButton(
-      onPressed: null,
-      style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-      child: const SizedBox(
-        height: 20,
-        width: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+  Widget _buildLoading() {
+    return SizedBox(
+      height: 22,
+      width: 22,
+      child: CircularProgressIndicator(
+        strokeWidth: 2.5,
+        valueColor: AlwaysStoppedAnimation<Color>(
+          variant == ButtonVariant.secondary
+              ? AppColors.primary
+              : Colors.white,
         ),
       ),
     );
   }
 }
+
+enum _ButtonSize { regular, large }

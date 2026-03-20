@@ -67,6 +67,22 @@ class NotificationService {
             playSound: true,
           ),
         );
+
+    // Background service persistent notification channel
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'bg_service_channel',
+            'Background Protection',
+            description: 'SafeRoute shake & voice SOS background monitoring',
+            importance: Importance.low,
+            enableVibration: false,
+            playSound: false,
+          ),
+        );
   }
 
   // --------------------------------------------------------------------------
