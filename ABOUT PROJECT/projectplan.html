@@ -116,31 +116,31 @@
             },
             {
                 week: 4,
-                title: "Silent SOS - Shake Detection",
+                title: "Instant SOS - Shake + Direct SMS",
                 color: "bg-red-500",
-                goals: ["Implement shake detection", "Create pattern recognition", "Build emergency alert system", "Setup background service"],
+                goals: ["Implement sustained shake detection", "Build direct SMS via Android SmsManager", "Build emergency alert system", "Setup background foreground service"],
                 tasks: [
-                    { day: "Day 1-2", title: "Accelerometer Integration", items: ["Add sensors_plus package", "Create ShakeDetectorService", "Calculate shake intensity", "Test basic detection", "Add vibration feedback"] },
-                    { day: "Day 3-4", title: "Pattern Recognition", items: ["Design Up-Down-Shake algorithm", "Track vertical movement sequence", "Implement pattern matcher", "Add timeout/reset logic", "Test thoroughly"] },
-                    { day: "Day 5-6", title: "Emergency Alert System", items: ["Implement SMS sending", "Add current GPS location", "Create automated call loop logic", "Add 3-second cancellation window"] },
-                    { day: "Day 7", title: "Background Service", items: ["Add background_service package", "Configure Android foreground service", "Handle iOS background tasks", "Test when app is closed"] }
+                    { day: "Day 1-2", title: "Accelerometer Integration", items: ["Add sensors_plus package", "Create ShakeDetectorService", "Implement sustained 4-second shake algorithm (16 m/s², 65% threshold)", "Add vibration feedback"] },
+                    { day: "Day 3-4", title: "Direct SMS & Call", items: ["Add telephony package for Android SmsManager", "Fix AGP 8 namespace in build.gradle.kts", "Implement _sendSmsToAll (silent, no UI)", "Add auto-call to primary contact via url_launcher"] },
+                    { day: "Day 5-6", title: "15-Min Location Loop", items: ["Implement Timer.periodic for 15-min GPS updates", "Send updated Google Maps link via SMS", "Auto-stop after 2 hours", "Add stopLocationUpdates() method"] },
+                    { day: "Day 7", title: "Background Service", items: ["Configure flutter_background_service with dataSync type", "Handle Android 15 (targetSDK=36) foreground service", "Sync contacts via SharedPreferences", "Test when app is minimized"] }
                 ],
-                deliverables: ["Shake pattern detection", "Emergency SMS/Call system", "Background monitoring", "Photo capture"],
-                packages: ["sensors_plus", "url_launcher", "flutter_background_service", "vibration"]
+                deliverables: ["Sustained shake detection", "Direct silent SMS", "Auto-call", "15-min location updates", "Background monitoring"],
+                packages: ["sensors_plus", "telephony", "url_launcher", "flutter_background_service", "vibration", "shared_preferences"]
             },
             {
                 week: 5,
-                title: "Voice-Activated Emergency",
+                title: "Voice SOS + Background Audio + Disaster Alerts",
                 color: "bg-orange-500",
-                goals: ["Implement speech recognition", "Create voice SOS trigger", "Build journey tracking", "Implement auto-call loop"],
+                goals: ["Implement foreground voice SOS", "Add background mic anomaly detection", "Build automatic disaster SMS", "Integrate GDACS RSS feed"],
                 tasks: [
-                    { day: "Day 1-2", title: "Speech Recognition Setup", items: ["Add speech_to_text package", "Request mic permissions", "Initialize language support (Hindi, Telugu, etc)", "Create keyword detector ('Help')"] },
-                    { day: "Day 3-4", title: "Journey Tracking", items: ["Create Journey model", "Build start UI with ETA", "Implement ETA calculation", "Add arrival geofencing", "Store active journey"] },
-                    { day: "Day 5-6", title: "Auto-Call Loop", items: ["Create AutoCallService", "Implement sequential calling logic", "Add 30s timer per contact", "Log call attempts", "Test loop flow"] },
-                    { day: "Day 7", title: "Integration & Testing", items: ["Connect Voice SOS to Shake SOS logic", "Test journey tracking accuracy", "Verify ETA calculations", "Optimize battery"] }
+                    { day: "Day 1-2", title: "Foreground Voice SOS", items: ["Add speech_to_text package", "Request mic permissions", "Create keyword detector (help, save me, danger, bachao)", "Trigger EmergencyAlertService on match"] },
+                    { day: "Day 3-4", title: "Background Audio Monitoring", items: ["Add flutter_sound package", "Monitor microphone amplitude (dB) in background isolate", "Detect sustained loud noise >85dB for 3+ seconds", "Fire background SOS on anomaly"] },
+                    { day: "Day 5-6", title: "Disaster Auto-SMS", items: ["Parse GDACS RSS (xml package, zero API keys)", "Filter Red/Orange alerts within 500km", "Auto-send SMS with disaster type via telephony", "Rate-limit to once per 60 minutes per event"] },
+                    { day: "Day 7", title: "Integration & Testing", items: ["Test background mic in real conditions", "Verify disaster SMS on GDACS test mode", "Deploy Firestore indexes", "Optimize battery usage"] }
                 ],
-                deliverables: ["Voice-activated system", "Multi-language support", "Journey tracking", "Auto-call sequence"],
-                packages: ["speech_to_text", "flutter_local_notifications", "url_launcher"]
+                deliverables: ["Voice-activated SOS", "Background audio anomaly detection", "Automatic disaster SMS", "GDACS integration"],
+                packages: ["speech_to_text", "flutter_sound", "flutter_local_notifications", "xml", "workmanager"]
             },
             {
                 week: 6,

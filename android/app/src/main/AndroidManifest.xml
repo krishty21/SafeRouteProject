@@ -15,8 +15,12 @@
 
     <!-- Background Service & Notifications -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- Required on Android 14 (API 34+) for location-type foreground services -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!--
+        Android 14+ requires FOREGROUND_SERVICE_<TYPE> permissions for each type used.
+        We use dataSync — requires no runtime dialog, no duration limit.
+        (We removed the location type because it crashes before location permission is granted.)
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Required on Android 13 (API 33+) to post notifications -->
@@ -48,13 +52,17 @@
 
         <!--
             Override the BackgroundService from flutter_background_service_android plugin.
-            The plugin's manifest declares it without foregroundServiceType, which crashes
-            on Android 14+ when startForeground(FOREGROUND_SERVICE_TYPE_LOCATION) is called.
-            tools:replace merges our foregroundServiceType="location" into the plugin's entry.
+
+            IMPORTANT: Android 15 (targetSDK=36) throws MissingForegroundServiceTypeException
+            if ANY foreground service has no declared type. We use "dataSync" because:
+              • Requires only FOREGROUND_SERVICE_DATA_SYNC (normal, no runtime dialog)
+              • No duration limit (unlike shortService = 3 min max)
+              • No runtime location/camera/microphone permission required
+              • Semantically valid: continuous background monitoring / sensor data collection
         -->
         <service
             android:name="id.flutter.flutter_background_service.BackgroundService"
-            android:foregroundServiceType="location"
+            android:foregroundServiceType="dataSync"
             android:exported="false"
             android:stopWithTask="false"
             tools:replace="android:exported,android:foregroundServiceType" />

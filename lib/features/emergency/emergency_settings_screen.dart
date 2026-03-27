@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/services/background_service_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/user_profile_service.dart';
 import 'shake_detector_service.dart';
@@ -80,6 +81,8 @@ class _EmergencySettingsScreenState
         .collection('users')
         .doc(user.uid)
         .set({'emergencyContacts': contacts}, SetOptions(merge: true));
+    // Keep the background service isolate's contact list in sync.
+    BackgroundServiceManager.pushContactsToService(contacts);
     _snack('✅ Emergency contacts saved.');
   }
 
@@ -93,6 +96,8 @@ class _EmergencySettingsScreenState
     svc.initialize(emergencyContacts: contacts);
     if (v) {
       svc.startMonitoring();
+      // Keep background service in sync too.
+      BackgroundServiceManager.pushContactsToService(contacts);
     } else {
       svc.stopMonitoring();
     }
@@ -180,10 +185,10 @@ class _EmergencySettingsScreenState
                 _FeatureCard(
                   icon: Icons.vibration_rounded,
                   color: AppColors.warning,
-                  title: 'Silent SOS (Shake Pattern)',
+                  title: 'Silent SOS (Shake)',
                   subtitle:
-                      'Shake pattern: Up → Down → Shake × 2. '
-                      'Includes 3-second cancel window.',
+                      'Shake the phone vigorously for 4 seconds to trigger. '
+                      'Works in background. 3-second cancel window.',
                   value: _shakeEnabled,
                   onChanged: _toggleShake,
                 ),
@@ -209,11 +214,6 @@ class _EmergencySettingsScreenState
                         (svc.isActive
                             ? 'Shake SOS monitoring...'
                             : 'Shake SOS inactive.'),
-                    isDispatchPending: svc.isDispatchPending,
-                    countdown: svc.pendingCountdown,
-                    onCancel: svc.isDispatchPending
-                        ? svc.cancelPendingEmergency
-                        : null,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -349,75 +349,27 @@ class _StatusCard extends StatelessWidget {
   const _StatusCard({
     required this.isActive,
     required this.statusText,
-    required this.isDispatchPending,
-    required this.countdown,
-    required this.onCancel,
   });
 
   final bool isActive;
   final String statusText;
-  final bool isDispatchPending;
-  final int countdown;
-  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Icon(
-                  isActive ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: isActive ? AppColors.success : AppColors.noData,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Text(statusText,
-                        style: Theme.of(context).textTheme.bodyMedium)),
-              ],
+            Icon(
+              isActive ? Icons.check_circle_rounded : Icons.circle_outlined,
+              color: isActive ? AppColors.success : AppColors.noData,
+              size: 18,
             ),
-            if (isDispatchPending) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: AppColors.error.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.timer_rounded,
-                        color: AppColors.error, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Emergency dispatching in ${countdown}s...',
-                        style: const TextStyle(
-                          color: AppColors.error,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                    if (onCancel != null)
-                      TextButton(
-                        onPressed: onCancel,
-                        style: TextButton.styleFrom(
-                            foregroundColor: AppColors.error),
-                        child: const Text('Cancel'),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(statusText,
+                    style: Theme.of(context).textTheme.bodyMedium)),
           ],
         ),
       ),

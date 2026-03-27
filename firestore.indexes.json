@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "safety_ratings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gridId", "order": "ASCENDING" },
+        { "fieldPath": "timeSlot", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "safety_ratings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gridId", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

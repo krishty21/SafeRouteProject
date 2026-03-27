@@ -28,7 +28,10 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import '../../core/services/notification_service.dart';
+import '../../core/services/background_service_manager.dart' show kContactsPrefKey;
+import '../emergency/emergency_alert_service.dart';
 import 'disaster_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -79,7 +82,7 @@ class DisasterService {
     try {
       final alert = await _fetchNearestAlert(location);
       if (alert != null) {
-        _broadcastAndNotify(alert);
+        await _broadcastAndNotify(alert);
         return alert;
       } else {
         _alertController.add(null); // clear any previous alert in the UI
@@ -92,7 +95,7 @@ class DisasterService {
   }
 
   /// Triggers a synthetic disaster alert for UI testing
-  void testAlert(LatLng location) {
+  Future<void> testAlert(LatLng location) async {
     // Reset rate-limit tracker for testing
     _lastNotificationTime = null;
     final fake = DisasterAlert(
@@ -102,7 +105,7 @@ class DisasterService {
       end: DateTime.now().add(const Duration(hours: 3)),
       epicenter: location,
     );
-    _broadcastAndNotify(fake);
+    await _broadcastAndNotify(fake);
   }
 
   /// Static entry point called by the workmanager background isolate.
@@ -304,10 +307,10 @@ class DisasterService {
   // Notification + stream broadcast
   // -------------------------------------------------------------------------
 
-  void _broadcastAndNotify(DisasterAlert alert) {
+  Future<void> _broadcastAndNotify(DisasterAlert alert) async {
     _alertController.add(alert);
 
-    // Rate-limit to once per hour to avoid notification spam.
+    // Rate-limit to once per 60 minutes
     final now = DateTime.now();
     if (_lastNotificationTime != null &&
         now.difference(_lastNotificationTime!).inMinutes < 60) {
@@ -319,10 +322,29 @@ class DisasterService {
         ? alert.description.substring(0, alert.description.length.clamp(0, 200))
         : 'An active disaster event is detected near your location.';
 
-    NotificationService.instance.showDisasterAlert(
+    // 1. Show local notification
+    await NotificationService.instance.showDisasterAlert(
       title: '⚠️ ${alert.eventName}',
       body: body,
     );
+
+    // 2. Fire immediate automated SMS (NO UI, NO confirmation)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final contacts = prefs.getStringList(kContactsPrefKey) ?? [];
+      
+      if (contacts.isNotEmpty) {
+        final alertService = EmergencyAlertService();
+        await alertService.triggerDisasterAlert(
+          contacts: contacts,
+          disasterType: 'Natural Disaster',
+          eventName: alert.eventName,
+        );
+        debugPrint('[DisasterService] Auto-SMS sent to ${contacts.length} contacts.');
+      }
+    } catch (e) {
+      debugPrint('[DisasterService] Failed to send auto-SMS: $e');
+    }
   }
 }
 

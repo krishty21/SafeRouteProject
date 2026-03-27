@@ -222,6 +222,16 @@ class _HomeScreenState extends State<HomeScreen>
         routeInfo += '  🚨 Disaster Nearby';
       }
 
+      // Build color-coded polyline segments that follow the EXACT road geometry.
+      //
+      // safetyData has ~20 sample points. The old code drew one 2-point segment
+      // between each pair → straight lines between samples → cuts through fields.
+      //
+      // Fix: each segment gets ALL the original route coordinates that lie
+      // between its two sample indices, so the line follows the road at any zoom.
+      final sampleInterval =
+          safetyData.length > 1 ? (points.length / safetyData.length).ceil() : 1;
+
       setState(() {
         _polylines.clear();
         _routeInfo = routeInfo;
@@ -229,11 +239,20 @@ class _HomeScreenState extends State<HomeScreen>
         for (int i = 0; i < safetyData.length - 1; i++) {
           final cur = safetyData[i];
           final nxt = safetyData[i + 1];
+
+          // Slice the original road-accurate coordinates for this segment.
+          final startIdx = (i * sampleInterval).clamp(0, points.length - 1);
+          final endIdx = ((i + 1) * sampleInterval).clamp(0, points.length - 1);
+          final segmentPoints = startIdx < endIdx
+              ? points.sublist(startIdx, endIdx + 1)
+              : [cur['point'] as LatLng, nxt['point'] as LatLng];
+
           _polylines.add(Polyline(
             polylineId: PolylineId('seg_$i'),
-            points: [cur['point'] as LatLng, nxt['point'] as LatLng],
+            points: segmentPoints, // ← full curve, not just 2 endpoints
             color: cur['color'] as Color,
             width: 6,
+            geodesic: false, // use screen-space interpolation, not great-circle
             onTap: () => _showSafetyDialog(
                 cur['score'] as double, cur['color'] as Color),
           ));

@@ -1,3 +1,15 @@
+// lib/features/emergency/shake_detector_service.dart
+//
+// Shake SOS — foreground (app visible) side.
+//
+// Algorithm: sustained ABNORMAL shake for 4 seconds, INSTANT trigger.
+//   • Samples accelerometer at native rate.
+//   • A "shake sample" = magnitude > 16 m/s² (≈ 1.6g net, reasonable for panic).
+//   • Sliding 4-second window: if ≥ 65% of samples exceed threshold → FIRE.
+//   • NO cancel window — SOS fires immediately.
+//
+// Background shake is handled in BackgroundServiceManager.
+
 import 'dart:async';
 import 'dart:math';
 
@@ -8,206 +20,107 @@ import 'package:vibration/vibration.dart';
 import 'emergency_alert_service.dart';
 
 class ShakeDetectorService extends ChangeNotifier {
-  static const double shakeThreshold = 15.0;
-  static const int patternTimeoutMs = 3000;
-  static const int cancelWindowSeconds = 3;
+  // ── Tuning ──────────────────────────────────────────────────────────────────
+  static const double kShakeThreshold = 16.0; // m/s² (lowered for sensitivity)
+  static const Duration kSustainDuration = Duration(seconds: 4);
+  static const double kShakeFraction = 0.65; // 65% of samples must be shaking
 
-  final EmergencyAlertService _emergencyAlertService = EmergencyAlertService();
+  // ── State ───────────────────────────────────────────────────────────────────
+  final EmergencyAlertService _alertService = EmergencyAlertService();
 
-  StreamSubscription<AccelerometerEvent>? _accelerometerSubscription;
-  final List<String> _detectedMoves = [];
-  DateTime? _patternStartTime;
-  DateTime? _lastShakeEventTime;
-  Timer? _dispatchTimer;
-  Timer? _countdownTimer;
+  StreamSubscription<AccelerometerEvent>? _sub;
+  final List<DateTime> _allSamples = [];
+  final List<DateTime> _shakeSamples = [];
 
-  List<String> _emergencyContacts = [];
+  List<String> _contacts = [];
   bool _isActive = false;
-  bool _isDispatchPending = false;
   bool _isDispatching = false;
-  int _pendingCountdown = 0;
   String? _lastStatusMessage;
 
   bool get isActive => _isActive;
-  bool get isDispatchPending => _isDispatchPending;
   bool get isDispatching => _isDispatching;
-  int get pendingCountdown => _pendingCountdown;
   String? get lastStatusMessage => _lastStatusMessage;
 
+  // ── Public API ──────────────────────────────────────────────────────────────
+
   void initialize({required List<String> emergencyContacts}) {
-    _emergencyContacts = emergencyContacts
+    _contacts = emergencyContacts
         .map((c) => c.trim())
         .where((c) => c.isNotEmpty)
         .toList();
   }
 
   void startMonitoring() {
-    if (_isActive || _emergencyContacts.isEmpty) return;
-
+    if (_isActive || _contacts.isEmpty) return;
     _isActive = true;
-    _accelerometerSubscription = accelerometerEventStream().listen(
-      _processAccelerometerData,
-      onError: (Object error) {
-        debugPrint('Accelerometer stream error: $error');
-      },
+    _allSamples.clear();
+    _shakeSamples.clear();
+    _sub = accelerometerEventStream().listen(
+      _onAccelerometer,
+      onError: (e) => debugPrint('[ShakeSOS] Accel error: $e'),
     );
-
     notifyListeners();
   }
 
   void stopMonitoring() {
     _isActive = false;
-    _accelerometerSubscription?.cancel();
-    _accelerometerSubscription = null;
-    _resetPattern();
-    _clearPendingDispatch();
+    _sub?.cancel();
+    _sub = null;
+    _allSamples.clear();
+    _shakeSamples.clear();
     notifyListeners();
   }
 
-  void cancelPendingEmergency() {
-    if (!_isDispatchPending) return;
-    _clearPendingDispatch();
-    _lastStatusMessage = 'Emergency dispatch cancelled.';
-    notifyListeners();
-  }
+  // ── Accelerometer ───────────────────────────────────────────────────────────
 
-  void _processAccelerometerData(AccelerometerEvent event) {
+  void _onAccelerometer(AccelerometerEvent e) {
     if (!_isActive || _isDispatching) return;
 
-    final magnitude = sqrt(
-      (event.x * event.x) + (event.y * event.y) + (event.z * event.z),
-    );
-
-    if (event.y > 8.0) {
-      _recordMove('UP');
-    }
-
-    if (event.y < -8.0) {
-      _recordMove('DOWN');
-    }
-
-    if (magnitude > shakeThreshold) {
-      final now = DateTime.now();
-      final canRecordShake =
-          _lastShakeEventTime == null ||
-          now.difference(_lastShakeEventTime!).inMilliseconds > 250;
-      if (canRecordShake) {
-        _lastShakeEventTime = now;
-        _recordMove('SHAKE');
-      }
-    }
-
-    _checkPattern();
-  }
-
-  void _recordMove(String move) {
     final now = DateTime.now();
-    if (_patternStartTime != null &&
-        now.difference(_patternStartTime!).inMilliseconds > patternTimeoutMs) {
-      _resetPattern();
-    }
+    final cutoff = now.subtract(kSustainDuration);
+    _allSamples.removeWhere((t) => t.isBefore(cutoff));
+    _shakeSamples.removeWhere((t) => t.isBefore(cutoff));
 
-    if (_detectedMoves.isEmpty) {
-      _patternStartTime = now;
-    }
+    _allSamples.add(now);
+    final mag = sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
+    if (mag > kShakeThreshold) _shakeSamples.add(now);
 
-    if (_detectedMoves.isNotEmpty && _detectedMoves.last == move) {
-      return;
-    }
+    if (_allSamples.length < 10) return;
+    final elapsed = now.difference(_allSamples.first);
+    if (elapsed < kSustainDuration) return;
 
-    _detectedMoves.add(move);
-    if (_detectedMoves.length > 10) {
-      _detectedMoves.removeAt(0);
-    }
-  }
-
-  void _checkPattern() {
-    const expectedPattern = <String>[
-      'UP',
-      'DOWN',
-      'SHAKE',
-      'UP',
-      'DOWN',
-      'SHAKE',
-    ];
-
-    if (_detectedMoves.length < expectedPattern.length) return;
-
-    final recent = _detectedMoves.sublist(
-      _detectedMoves.length - expectedPattern.length,
-    );
-    final isMatch = listEquals(recent, expectedPattern);
-
-    if (isMatch) {
-      _scheduleEmergencyDispatch();
-      _resetPattern();
+    final fraction = _shakeSamples.length / _allSamples.length;
+    if (fraction >= kShakeFraction) {
+      _allSamples.clear();
+      _shakeSamples.clear();
+      _fireImmediate();
     }
   }
 
-  void _scheduleEmergencyDispatch() {
-    if (_isDispatchPending || _isDispatching) return;
+  // ── Instant dispatch ────────────────────────────────────────────────────────
 
-    _isDispatchPending = true;
-    _pendingCountdown = cancelWindowSeconds;
-    _lastStatusMessage = 'Shake pattern detected. Emergency in 3 seconds.';
-
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_pendingCountdown > 0) {
-        _pendingCountdown -= 1;
-      }
-      notifyListeners();
-      if (_pendingCountdown == 0) {
-        timer.cancel();
-      }
-    });
-
-    _dispatchTimer = Timer(const Duration(seconds: cancelWindowSeconds), () {
-      _executeEmergencyDispatch();
-    });
-
-    notifyListeners();
-  }
-
-  Future<void> _executeEmergencyDispatch() async {
-    if (!_isDispatchPending) return;
-
-    _dispatchTimer?.cancel();
-    _countdownTimer?.cancel();
-    _isDispatchPending = false;
-    _pendingCountdown = 0;
+  Future<void> _fireImmediate() async {
+    if (_isDispatching) return;
     _isDispatching = true;
-    _lastStatusMessage = 'Triggering emergency alert...';
+    _lastStatusMessage = '🚨 Shake SOS triggered — sending alert…';
     notifyListeners();
 
     try {
       if (await Vibration.hasVibrator()) {
-        await Vibration.vibrate(duration: 700);
+        await Vibration.vibrate(pattern: [0, 300, 100, 300, 100, 500]);
       }
-
-      final result = await _emergencyAlertService.triggerEmergency(
-        contacts: _emergencyContacts,
+      final result = await _alertService.triggerEmergency(
+        contacts: _contacts,
         triggerSource: 'Shake SOS',
       );
       _lastStatusMessage = result.message;
     } catch (e) {
-      _lastStatusMessage = 'Failed to trigger emergency: $e';
-      debugPrint('Shake dispatch error: $e');
+      _lastStatusMessage = 'SOS dispatch error: $e';
+      debugPrint('[ShakeSOS] $e');
     } finally {
       _isDispatching = false;
       notifyListeners();
     }
-  }
-
-  void _resetPattern() {
-    _detectedMoves.clear();
-    _patternStartTime = null;
-  }
-
-  void _clearPendingDispatch() {
-    _dispatchTimer?.cancel();
-    _countdownTimer?.cancel();
-    _isDispatchPending = false;
-    _pendingCountdown = 0;
   }
 
   @override

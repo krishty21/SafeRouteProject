@@ -546,23 +546,25 @@
 
                     <!-- Feature 2 -->
                     <div class="card">
-                        <h3 class="text-blue-700">2. Silent SOS (Shake Pattern Detection)</h3>
+                        <h3 class="text-blue-700">2. Instant Silent SOS (Sustained Shake Detection)</h3>
                         <p>
-                            Discreet emergency alert triggered by shaking phone in specific pattern: <strong>Up-Down-Shake × 2</strong>
+                            Discreet emergency alert triggered by <strong>vigorously shaking the phone for 4 seconds</strong>. No cancel window — SOS fires immediately.
                         </p>
                         <div class="bg-blue-50 card mt-3">
                             <p class="font-bold">Technical Implementation:</p>
                             <ul class="space-y-2 mt-2">
-                                <li>Accelerometer sensor to detect phone movement patterns</li>
-                                <li>Pattern recognition: Detect vertical movement (Y-axis) followed by multi-directional shake (X, Y, Z axes), repeated twice within 3 seconds</li>
-                                <li>On pattern match: Capture current GPS location, trigger SMS to emergency contacts, initiate auto-call loop</li>
-                                <li>Background service to keep sensor active even when app is minimized</li>
+                                <li>Accelerometer monitors magnitude continuously (threshold: 16 m/s² ≈ 1.6g net force)</li>
+                                <li>Sliding 4-second window: if ≥65% of samples exceed threshold → instant trigger</li>
+                                <li>On trigger: SMS sent silently via Android <code>SmsManager</code> (no SMS app opens), primary contact auto-called</li>
+                                <li>15-minute location update loop starts automatically (runs for 2 hours)</li>
+                                <li>Works in <strong>background</strong> — persistent foreground service (dataSync type) keeps sensor active</li>
                             </ul>
                             <p class="font-bold mt-3">Flutter Packages:</p>
                             <ul class="space-y-2 mt-2">
                                 <li><code>sensors_plus</code> - Accelerometer access</li>
-                                <li><code>flutter_background_service</code> - Background detection</li>
-                                <li><code>url_launcher</code> - SMS and call triggering</li>
+                                <li><code>flutter_background_service</code> - Background isolate monitoring</li>
+                                <li><code>telephony</code> - Direct SMS via Android SmsManager (no UI)</li>
+                                <li><code>url_launcher</code> - Auto-call to primary contact</li>
                             </ul>
                         </div>
                     </div>
@@ -591,21 +593,23 @@
 
                     <!-- Feature 4 -->
                     <div class="card">
-                        <h3 class="text-blue-700">4. Voice-Activated Emergency</h3>
+                        <h3 class="text-blue-700">4. Voice SOS + Background Audio Anomaly Detection</h3>
                         <p>
-                            Say "help" in native language (Telugu, Hindi, English, Tamil, etc.) to trigger emergency alerts.
+                            <strong>Foreground:</strong> Say "help", "save me", "danger", or "bachao" to trigger emergency alerts via speech recognition.<br>
+                            <strong>Background:</strong> Monitors microphone amplitude — detects sustained loud noise (screams, distress) and triggers SOS automatically.
                         </p>
                         <div class="bg-blue-50 card mt-3">
                             <p class="font-bold">Technical Implementation:</p>
                             <ul class="space-y-2 mt-2">
-                                <li>Continuous speech recognition in background (low battery mode)</li>
-                                <li>Keyword detection for emergency phrases in multiple languages</li>
-                                <li>On detection: Same actions as Silent SOS (GPS + SMS + calls)</li>
-                                <li>User can configure custom emergency phrases</li>
+                                <li><strong>Foreground:</strong> <code>speech_to_text</code> for keyword detection in multiple languages</li>
+                                <li><strong>Background:</strong> <code>flutter_sound</code> recorder monitors decibel levels every 250ms</li>
+                                <li>If sustained loud noise >85dB detected for 3+ seconds → automatic SOS SMS fired</li>
+                                <li>All SOS actions (SMS + call + location loop) triggered without any user interaction</li>
                             </ul>
                             <p class="font-bold mt-3">Flutter Packages:</p>
                             <ul class="space-y-2 mt-2">
-                                <li><code>speech_to_text</code> - Voice recognition</li>
+                                <li><code>speech_to_text</code> - Foreground voice recognition</li>
+                                <li><code>flutter_sound</code> - Background microphone amplitude monitoring</li>
                                 <li><code>permission_handler</code> - Microphone permissions</li>
                             </ul>
                         </div>
@@ -613,24 +617,26 @@
 
                     <!-- Feature 5 -->
                     <div class="card">
-                        <h3 class="text-blue-700">5. Auto-Call Loop</h3>
+                        <h3 class="text-blue-700">5. Automatic Disaster SOS + 15-Min Location Updates</h3>
                         <p>
-                            If user doesn't reach home within expected time, automatically calls emergency contacts in sequence.
+                            Background disaster monitoring via the UN GDACS RSS feed — automatically sends emergency SMS with disaster type and location to all contacts when a nearby alert is detected. After any SOS, location updates are sent every 15 minutes for 2 hours.
                         </p>
                         <div class="bg-blue-50 card mt-3">
                             <p class="font-bold">Technical Implementation:</p>
                             <ul class="space-y-2 mt-2">
-                                <li>User sets destination and estimated arrival time when starting journey</li>
-                                <li>GPS tracking monitors progress; if ETA exceeded by 15 minutes, send warning notification</li>
-                                <li>If no response after 5 minutes, initiate auto-calls to emergency contacts (priority order)</li>
-                                <li>Each contact called for 30 seconds; if unanswered, move to next contact</li>
-                                <li>Loop continues until someone answers or user cancels</li>
+                                <li>WorkManager polls GDACS RSS every 15 minutes (zero API keys required)</li>
+                                <li>Parses Red/Orange alerts within 500km of user's location</li>
+                                <li>On detection: auto-sends SMS like "🚨 DISASTER ALERT: Earthquake detected near me" — <strong>no confirmation needed</strong></li>
+                                <li>After any SOS trigger, a 15-minute Timer loop sends updated GPS coordinates for up to 2 hours</li>
+                                <li>Emergency contacts can follow real-time Google Maps links</li>
                             </ul>
                             <p class="font-bold mt-3">Flutter Packages:</p>
                             <ul class="space-y-2 mt-2">
-                                <li><code>geolocator</code> - GPS tracking and geofencing</li>
-                                <li><code>flutter_local_notifications</code> - Alerts</li>
-                                <li><code>url_launcher</code> - Automated calling</li>
+                                <li><code>workmanager</code> - Periodic background disaster polling</li>
+                                <li><code>xml</code> - GDACS RSS feed parsing</li>
+                                <li><code>telephony</code> - Direct SMS dispatch (no UI)</li>
+                                <li><code>geolocator</code> - GPS location updates</li>
+                                <li><code>flutter_local_notifications</code> - Disaster alert notifications</li>
                             </ul>
                         </div>
                     </div>
@@ -798,12 +804,12 @@
                             <strong>Journey:</strong>
                         </p>
                         <ol class="mt-2 space-y-1 text-sm">
-                            <li>Discretely performs shake pattern (Up-Down-Shake × 2)</li>
-                            <li>Phone vibrates once to confirm detection (silent feedback)</li>
-                            <li>App captures current GPS location and takes photo from front camera</li>
-                            <li>SMS sent to all emergency contacts with location link</li>
-                            <li>Automated calls initiated to contacts in priority order</li>
-                            <li>Alert sent to nearby SafeRoute users for immediate help</li>
+                            <li>Shakes phone vigorously for 4 seconds (works even with screen locked)</li>
+                            <li>Phone vibrates to confirm SOS — no cancel window, fires instantly</li>
+                            <li>App captures current GPS location</li>
+                            <li>SMS sent silently to all emergency contacts via Android SmsManager</li>
+                            <li>Primary contact auto-called immediately</li>
+                            <li>Location updates sent every 15 minutes for 2 hours</li>
                         </ol>
                     </div>
 
@@ -924,9 +930,9 @@
                     <div class="card bg-orange-50 mt-2">
                         <h3 class="text-orange-800">Challenge 2: False Positive Shake Detection</h3>
                         <p class="text-sm mt-2">
-                            <strong>Solution:</strong> Require specific pattern (Up-Down-Shake × 2) instead of random shaking, 
-                            add 3-second confirmation window where user can cancel, implement machine learning to distinguish 
-                            intentional vs. accidental patterns over time.
+                            <strong>Solution:</strong> Require sustained vigorous shaking for 4 seconds (≥65% of accelerometer samples exceeding 16 m/s²). 
+                            This eliminates accidental triggers from walking, riding, or dropping the phone, while ensuring genuine distress shaking is detected reliably. 
+                            No cancel window — the algorithm's high threshold inherently prevents false positives.
                         </p>
                     </div>
 
@@ -1002,7 +1008,7 @@
             <section class="text-center text-sm text-gray-500 pt-8 border-t">
                 <p>Mobile Application Development - Capstone Project</p>
                 <p class="mt-1">SafeRoute: AI-Powered Women's Safety Companion</p>
-                <p class="mt-1">Document Version 1.0 | January 2026</p>
+                <p class="mt-1">Document Version 2.0 | March 2026</p>
             </section>
         </div>
     </div>

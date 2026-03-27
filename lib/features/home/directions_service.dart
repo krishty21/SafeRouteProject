@@ -33,17 +33,28 @@ class DirectionsService {
             (data['routes'] as List).isNotEmpty) {
           final route =
               (data['routes'] as List).first as Map<String, dynamic>;
-          final polylinePoints = (route['overview_polyline']
-              as Map<String, dynamic>)['points'] as String;
-
-          final points =
-              PolylinePoints().decodePolyline(polylinePoints);
-          final routeCoordinates = points
-              .map((p) => LatLng(p.latitude, p.longitude))
-              .toList();
 
           final leg = (route['legs'] as List).first as Map<String, dynamic>;
           final bounds = route['bounds'] as Map<String, dynamic>;
+
+          // ── Use STEP-LEVEL polylines, not overview_polyline ──────────────
+          // overview_polyline is aggressively simplified by Google and will
+          // appear to cut through fields/buildings when zoomed in.
+          // Concatenating each step's precise polyline gives road-accurate
+          // coordinates at any zoom level.
+          final steps = leg['steps'] as List<dynamic>;
+          final routeCoordinates = <LatLng>[];
+          final decoder = PolylinePoints();
+          for (final rawStep in steps) {
+            final step = rawStep as Map<String, dynamic>;
+            final encoded =
+                (step['polyline'] as Map<String, dynamic>)['points'] as String;
+            final decoded = decoder.decodePolyline(encoded);
+            routeCoordinates
+                .addAll(decoded.map((p) => LatLng(p.latitude, p.longitude)));
+          }
+
+
 
           return {
             'success': true,
