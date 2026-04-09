@@ -9,8 +9,8 @@ class SafetyRating {
   final DateTime timestamp;
   final String gridId; // Grid-based area identifier (e.g., "123_456")
   final int timeSlot;
-  final String userId; // UID of the submitting user (required by Firestore rules)
-
+  final String
+      userId; // UID of the submitting user (required by Firestore rules)
   SafetyRating({
     required this.id,
     required this.latitude,
@@ -30,7 +30,8 @@ class SafetyRating {
       'longitude': longitude,
       'rating': rating,
       'tags': tags,
-      'timestamp': Timestamp.fromDate(timestamp), // ← store as Firestore Timestamp
+      'timestamp':
+          Timestamp.fromDate(timestamp), // ← store as Firestore Timestamp
       'gridId': gridId,
       'timeSlot': timeSlot,
       'userId': userId,
