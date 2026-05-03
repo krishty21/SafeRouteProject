@@ -1,22 +1,22 @@
 # SafeRoute
 
-SafeRoute is a Flutter safety app built around route awareness, emergency response, and community reporting. It combines maps, location services, Firebase-backed data, and background monitoring tools to help users travel with more context and faster access to help when something goes wrong.
+SafeRoute is a Flutter-based personal safety app focused on informed travel, faster emergency action, and community-driven location awareness. It brings together route guidance, disaster context, emergency contact workflows, and safety reporting in a single mobile experience.
 
-## Short project blurb
+## About the project
 
-SafeRoute is a mobile safety companion that combines route guidance, emergency SOS features, disaster alerts, and community-sourced safety signals in one Flutter app.
+SafeRoute is a mobile safety companion that combines navigation, emergency SOS tools, disaster alerts, and community safety signals to help users move with more confidence and context.
 
-## Core features
+## What it does
 
-- route viewing with Google Maps and directions support
-- community safety ratings for locations
-- safe checkpoint discovery
-- emergency contact flows
-- SOS support through device actions and background monitoring
-- disaster alert awareness using GDACS data
-- Firebase-backed auth, storage, and Firestore data
+- shows routes and map context with Google Maps
+- lets users rate places based on perceived safety
+- highlights useful checkpoints such as hospitals and police stations
+- supports emergency contact and SOS flows
+- includes background-triggered safety features and alert handling
+- surfaces environmental and disaster information from connected services
+- stores app data with Firebase services
 
-## Stack
+## Tech stack
 
 - Flutter
 - Dart
@@ -25,59 +25,6 @@ SafeRoute is a mobile safety companion that combines route guidance, emergency S
 - Firebase Storage
 - Google Maps Platform
 - OpenWeatherMap
-
-## Local setup
-
-```bash
-flutter pub get
-flutter run
-```
-
-## Local secrets and config
-
-This repository has been cleaned so that service keys and generated runtime config are no longer meant to live in tracked source.
-
-### Google Maps and OpenWeather keys
-
-The app reads its local API keys from:
-
-- `lib/core/constants/api_keys.local.dart`
-- `web/google_maps_api.local.js`
-- `android/local.properties`
-
-Tracked example file:
-
-- `lib/core/constants/api_keys.example.dart`
-
-Android local property needed for native maps:
-
-```properties
-GOOGLE_MAPS_API_KEY=your_google_maps_key
-```
-
-### Firebase config
-
-Firebase runtime config is expected from local machine files, not from tracked source.
-
-Local-only files:
-
-- `lib/firebase_options.local.dart`
-- `android/app/google-services.json`
-
-If you need to regenerate them, use FlutterFire or download the platform config from the Firebase project tied to this app.
-
-## Repo cleanup notes
-
-The following were intentionally removed from version control:
-
-- hardcoded Google Maps key usage in tracked source
-- hardcoded OpenWeather key usage in tracked source
-- tracked `google-services.json`
-- generated APK output
-- temporary browser run logs
-- build logs and error dumps
-- headless browser profile folders
-- transient build output
 
 ## Project structure
 
@@ -88,17 +35,65 @@ lib/
 |   |-- services/
 |   `-- theme/
 |-- features/
+|   |-- auth/
+|   |-- checkpoints/
+|   |-- disaster/
+|   |-- emergency/
+|   |-- environment/
+|   |-- home/
+|   `-- journey/
 |-- router/
 |-- firebase_options.dart
 `-- main.dart
 ```
 
+## Local setup
+
+```bash
+flutter pub get
+flutter run
+```
+
+## Local config
+
+This repository is now set up so that sensitive runtime configuration stays out of tracked source files.
+
+### API keys
+
+Local-only files used by the app:
+
+- `lib/core/constants/api_keys.local.dart`
+- `web/google_maps_api.local.js`
+- `android/local.properties`
+
+Tracked template files:
+
+- `lib/core/constants/api_keys.example.dart`
+- `web/google_maps_api.example.js`
+
+Example Android local property:
+
+```properties
+GOOGLE_MAPS_API_KEY=your_google_maps_key
+```
+
+### Firebase
+
+Local Firebase configuration is expected from machine-specific files rather than committed app source.
+
+Local-only files:
+
+- `lib/firebase_options.local.dart`
+- `android/app/google-services.json`
+
+If you need to recreate them, regenerate the FlutterFire config or download the correct Firebase platform file for the project.
+
 ## Notes
 
-- This repo is set up for local development, not turnkey public deployment.
-- Firebase client config and API files now live outside tracked source where practical.
-- If you clone this repo onto a new machine, you will need to recreate the local config files before the app can run fully.
+- This repo is prepared for development and portfolio sharing, not one-click public deployment.
+- Generated artifacts, old reports, temporary logs, and local key files have been removed from version control.
+- If you clone this project on a new machine, you will need to restore the local config files before running the full app.
 
 ## License
 
-MIT License. See [LICENSE](./LICENSE).
+This project is licensed under the MIT License. See [LICENSE](./LICENSE).
