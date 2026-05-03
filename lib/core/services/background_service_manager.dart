@@ -90,7 +90,6 @@ class BackgroundServiceManager {
   static Future<void> _initWorkmanager() async {
     await Workmanager().initialize(
       _workmanagerCallbackDispatcher,
-      isInDebugMode: kDebugMode,
     );
     await Workmanager().registerPeriodicTask(
       kDisasterPollTaskName,

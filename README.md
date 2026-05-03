@@ -141,7 +141,7 @@ lib/
 
 ## 📄 License
 This project is developed as a **Mobile Application Development Capstone Project**.
-
+With MIT License
 ---
 
 *SafeRoute — Making every journey safer, together.*

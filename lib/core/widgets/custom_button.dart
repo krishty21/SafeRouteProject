@@ -4,6 +4,9 @@ import '../theme/app_colors.dart';
 
 enum ButtonVariant { primary, secondary, text, danger }
 
+// Internal — not exposed in the public API; avoids library_private_types_in_public_api.
+enum _ButtonSize { regular, large }
+
 class CustomButton extends StatelessWidget {
   const CustomButton({
     super.key,
@@ -13,6 +16,7 @@ class CustomButton extends StatelessWidget {
     this.icon,
     this.isLoading = false,
     this.isFullWidth = true,
+    // ignore: library_private_types_in_public_api
     this.size = _ButtonSize.regular,
   });
 
@@ -22,10 +26,11 @@ class CustomButton extends StatelessWidget {
   final IconData? icon;
   final bool isLoading;
   final bool isFullWidth;
+  // ignore: library_private_types_in_public_api
   final _ButtonSize size;
 
   // Convenience constructors
-  factory CustomButton.large({
+  static CustomButton large({
     required String label,
     VoidCallback? onPressed,
     IconData? icon,
@@ -44,8 +49,7 @@ class CustomButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = isLoading ? _buildLoading() : _buildChild();
-    final vPad =
-        size == _ButtonSize.large ? 18.0 : 15.0;
+    final vPad = size == _ButtonSize.large ? 18.0 : 15.0;
 
     Widget btn;
     switch (variant) {
@@ -53,8 +57,7 @@ class CustomButton extends StatelessWidget {
         btn = ElevatedButton(
           onPressed: isLoading ? null : onPressed,
           style: ElevatedButton.styleFrom(
-            padding:
-                EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14)),
             backgroundColor: AppColors.primary,
@@ -68,8 +71,7 @@ class CustomButton extends StatelessWidget {
         btn = OutlinedButton(
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
-            padding:
-                EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14)),
             side: const BorderSide(color: AppColors.primary, width: 1.5),
@@ -85,8 +87,7 @@ class CustomButton extends StatelessWidget {
         btn = ElevatedButton(
           onPressed: isLoading ? null : onPressed,
           style: ElevatedButton.styleFrom(
-            padding:
-                EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14)),
             backgroundColor: AppColors.error,
@@ -128,5 +129,3 @@ class CustomButton extends StatelessWidget {
     );
   }
 }
-
-enum _ButtonSize { regular, large }

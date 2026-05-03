@@ -11,6 +11,9 @@ class JourneySession {
     required this.etaMinutes,
     required this.status,
     required this.alertTriggered,
+    this.completedAt,
+    this.startAddress,
+    this.destinationAddress,
   });
 
   final String id;
@@ -21,8 +24,17 @@ class JourneySession {
   final int etaMinutes;
   final String status;
   final bool alertTriggered;
+  final DateTime? completedAt;
+  final String? startAddress;
+  final String? destinationAddress;
 
   DateTime get expectedArrival => startedAt.add(Duration(minutes: etaMinutes));
+
+  /// Actual travel duration — only available when the journey is completed.
+  Duration? get actualDuration {
+    if (completedAt == null) return null;
+    return completedAt!.difference(startedAt);
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -45,6 +57,7 @@ class JourneySession {
     final data = snapshot.data()!;
     final start = data['startLocation'] as GeoPoint;
     final dest = data['destination'] as GeoPoint;
+    final completedRaw = data['completedAt'];
     return JourneySession(
       id: snapshot.id,
       userId: data['userId'] as String,
@@ -54,6 +67,9 @@ class JourneySession {
       etaMinutes: (data['etaMinutes'] as num).toInt(),
       status: data['status'] as String,
       alertTriggered: (data['alertTriggered'] as bool?) ?? false,
+      completedAt: completedRaw is Timestamp ? completedRaw.toDate() : null,
+      startAddress: data['startAddress'] as String?,
+      destinationAddress: data['destinationAddress'] as String?,
     );
   }
 }

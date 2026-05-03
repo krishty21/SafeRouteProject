@@ -93,6 +93,32 @@ class JourneyService {
     });
   }
 
+  /// Stream of completed journeys for the signed-in user, newest first.
+  ///
+  /// ⚠️ Requires a composite Firestore index:
+  ///    Collection: journeys
+  ///    Fields:     userId (ASC), status (ASC), completedAt (DESC)
+  /// Firebase Console → Firestore → Indexes → Add composite index.
+  Stream<List<JourneySession>> watchCompletedJourneys() {
+    final user = _auth.currentUser;
+    if (user == null) return const Stream.empty();
+
+    return _journeys
+        .where('userId', isEqualTo: user.uid)
+        .where('status', isEqualTo: 'completed')
+        .orderBy('completedAt', descending: true)
+        .limit(50)
+        .snapshots()
+        .map((snap) => snap.docs
+            .map(JourneySession.fromSnapshot)
+            .toList());
+  }
+
+  /// Permanently deletes a journey log entry.
+  Future<void> deleteJourney(String journeyId) async {
+    await _journeys.doc(journeyId).delete();
+  }
+
   Future<void> checkAndTriggerOverdueAlert(JourneySession journey) async {
     if (journey.status != 'active' || journey.alertTriggered) return;
 

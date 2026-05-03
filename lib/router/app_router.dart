@@ -7,6 +7,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/profile_setup_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/emergency/emergency_settings_screen.dart';
+import '../features/journey/journey_logs_screen.dart';
 
 class AppRouter {
   static final router = GoRouter(
@@ -42,6 +43,10 @@ class AppRouter {
       GoRoute(
         path: '/emergency-settings',
         builder: (context, state) => const EmergencySettingsScreen(),
+      ),
+      GoRoute(
+        path: '/journey-logs',
+        builder: (context, state) => const JourneyLogsScreen(),
       ),
     ],
   );

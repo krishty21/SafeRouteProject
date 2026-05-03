@@ -76,8 +76,6 @@ class _HomeScreenState extends State<HomeScreen>
   bool get _showHeatMap => _heatMapLayer != null;
   static const _owmLayers = ['wind_new', 'temp_new', 'precipitation_new'];
   static const _owmLayerLabels = ['Wind', 'Temp', 'Rain'];
-  bool _fabExpanded = false;
-
   late AnimationController _fabAnim;
 
   Set<Marker> get _allMarkers => {
@@ -491,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: selectedType,
+                    initialValue: selectedType,
                     items: const [
                       DropdownMenuItem(
                           value: 'police',
@@ -759,7 +757,7 @@ class _HomeScreenState extends State<HomeScreen>
     final link =
         'https://maps.google.com/?q=${_currentLocation!.latitude},${_currentLocation!.longitude}';
     try {
-      await Share.share('Track me on SafeRoute: $link');
+      await SharePlus.instance.share(ShareParams(text: 'Track me on SafeRoute: $link'));
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: link));
       _snack('Link copied to clipboard.');
@@ -824,15 +822,6 @@ class _HomeScreenState extends State<HomeScreen>
     };
   }
 
-  void _toggleFab() {
-    setState(() => _fabExpanded = !_fabExpanded);
-    if (_fabExpanded) {
-      _fabAnim.forward();
-    } else {
-      _fabAnim.reverse();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final timeSlot = _safetyService.calculateTimeSlot();
@@ -883,8 +872,9 @@ class _HomeScreenState extends State<HomeScreen>
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (v) async {
               if (v == 'logout') {
+                final router = GoRouter.of(context);
                 await FirebaseAuth.instance.signOut();
-                if (mounted) context.go('/login');
+                if (mounted) router.go('/login');
               }
             },
             itemBuilder: (_) => const [
@@ -1073,6 +1063,7 @@ class _HomeScreenState extends State<HomeScreen>
                   builder: (_) => SafetyRatingScreen(
                       location: _currentLocation!)));
         },
+        onViewLogs: () => context.push('/journey-logs'),
         onStartJourney: _destination != null && _activeJourney == null
             ? _startJourney
             : null,
@@ -1124,6 +1115,7 @@ class _SafeRouteBottomBar extends StatelessWidget {
     required this.onNearestCheckpoint,
     required this.onAddCheckpoint,
     required this.onRateLocation,
+    required this.onViewLogs,
     required this.onStartJourney,
     required this.onClearRoute,
     required this.onToggleLegend,
@@ -1140,6 +1132,7 @@ class _SafeRouteBottomBar extends StatelessWidget {
   final VoidCallback onNearestCheckpoint;
   final VoidCallback onAddCheckpoint;
   final VoidCallback onRateLocation;
+  final VoidCallback onViewLogs;
   final VoidCallback? onStartJourney;
   final VoidCallback? onClearRoute;
   final VoidCallback onToggleLegend;
@@ -1193,6 +1186,12 @@ class _SafeRouteBottomBar extends StatelessWidget {
                   label: 'Rate',
                   onPressed: onRateLocation,
                   color: const Color(0xFFF59E0B),
+                ),
+                _BarButton(
+                  icon: Icons.history_rounded,
+                  label: 'Logs',
+                  onPressed: onViewLogs,
+                  color: const Color(0xFF6366F1),
                 ),
                 _BarButton(
                   icon: Icons.add_location_alt_rounded,
