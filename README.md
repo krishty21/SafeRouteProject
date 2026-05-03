@@ -1,147 +1,104 @@
-# 🛡️ SafeRoute — AI-Powered Community Safety Companion
+# SafeRoute
 
-A Flutter-based mobile application that enhances personal safety through crowdsourced intelligence, real-time disaster monitoring, and instant background emergency response.
+SafeRoute is a Flutter safety app built around route awareness, emergency response, and community reporting. It combines maps, location services, Firebase-backed data, and background monitoring tools to help users travel with more context and faster access to help when something goes wrong.
 
-> Built with Flutter 3.38+ • Firebase • Google Maps Platform
+## Short project blurb
 
----
+SafeRoute is a mobile safety companion that combines route guidance, emergency SOS features, disaster alerts, and community-sourced safety signals in one Flutter app.
 
-## ✨ Key Features
+## Core features
 
-### 🗺️ Temporal Safety Heat Maps
-- Color-coded route visualization (🟢 Safe / 🟡 Moderate / 🔴 Unsafe) based on community ratings
-- Time-of-day awareness — safety data is aggregated in 3-hour slots
-- Step-level polyline rendering for road-accurate paths at all zoom levels
+- route viewing with Google Maps and directions support
+- community safety ratings for locations
+- safe checkpoint discovery
+- emergency contact flows
+- SOS support through device actions and background monitoring
+- disaster alert awareness using GDACS data
+- Firebase-backed auth, storage, and Firestore data
 
-### 🚨 Instant Silent SOS (Shake Detection)
-- Shake the phone vigorously for **4 seconds** to trigger — no cancel window, no confirmation
-- **Sends SMS silently** via Android `SmsManager` (no SMS app opens)
-- **Auto-calls** your primary emergency contact immediately after
-- Works in **background** — even when the app is minimized or the screen is locked
-- Threshold: 16 m/s² sustained over ≥65% of samples in a 4-second window
+## Stack
 
-### 🎙️ Background Audio Anomaly Detection
-- Monitors microphone amplitude via `flutter_sound` in a background isolate
-- Detects sustained loud noise >85dB for 3+ seconds (screams, distress sounds)
-- Automatically fires SOS SMS when triggered — no user interaction needed
-- Keyword-based Voice SOS also available in the foreground (`"help"`, `"save me"`, `"danger"`, `"bachao"`)
+- Flutter
+- Dart
+- Firebase Auth
+- Cloud Firestore
+- Firebase Storage
+- Google Maps Platform
+- OpenWeatherMap
 
-### 📍 15-Minute Location Updates
-- After any SOS trigger, the app sends updated GPS coordinates to all emergency contacts every **15 minutes** for up to **2 hours**
-- Messages include a live Google Maps link
+## Local setup
 
-### 🌍 Real-Time Disaster Alerts + Auto-SMS
-- Polls the **UN GDACS RSS feed** every 15 minutes (no API key required)
-- Detects nearby Red/Orange alerts (Earthquakes, Cyclones, Floods, Tsunamis, etc.) within 500km
-- **Automatically sends SMS** to emergency contacts with the disaster type and your location — no user confirmation needed
-- Example: `"🚨 DISASTER ALERT: Earthquake detected near me. My location: https://maps.google.com/?q=..."`
-
-### 📌 Community Verified Checkpoints
-- Mark safe stops (police stations, hospitals, 24/7 shops)
-- Photo upload with Firebase Storage
-- Verification threshold: 3+ community confirmations
-
-### ⭐ Crowdsourced Safety Ratings
-- Rate any location's safety (1–5 stars) with optional tags
-- Stored in Cloud Firestore with composite indexes for fast querying
-- Used to generate the temporal heat map layer
-
----
-
-## 🏗️ Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| **Framework** | Flutter (Dart) |
-| **State Management** | Provider |
-| **Navigation** | go_router |
-| **Database** | Cloud Firestore |
-| **Authentication** | Firebase Auth (Phone OTP) |
-| **Storage** | Firebase Storage |
-| **Maps** | Google Maps SDK for Flutter |
-| **Directions** | Google Directions API (step-level polylines) |
-| **Background Service** | `flutter_background_service` (persistent foreground service) |
-| **Periodic Tasks** | `workmanager` (disaster polling) |
-| **SMS (Silent)** | `telephony` (Android SmsManager) |
-| **Shake Detection** | `sensors_plus` (accelerometer) |
-| **Audio Monitoring** | `flutter_sound` (background amplitude) |
-| **Voice SOS** | `speech_to_text` (foreground) |
-| **Disaster Feed** | GDACS RSS (UN/EU — zero API keys) |
-| **Notifications** | `flutter_local_notifications` |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Flutter SDK ≥ 3.19.0
-- Android SDK 36+ (Android 15)
-- Firebase project configured (see `firebase_options.dart`)
-- Google Maps API key
-
-### Setup
 ```bash
-git clone https://github.com/krishty21/SafeRouteProject.git
-cd SafeRouteProject
 flutter pub get
 flutter run
 ```
 
-### Firebase Setup
-```bash
-# Deploy Firestore security rules
-firebase deploy --only firestore:rules --project safe-route-6884f
+## Local secrets and config
 
-# Deploy composite indexes
-firebase deploy --only firestore:indexes --project safe-route-6884f
+This repository has been cleaned so that service keys and generated runtime config are no longer meant to live in tracked source.
+
+### Google Maps and OpenWeather keys
+
+The app reads its local API keys from:
+
+- `lib/core/constants/api_keys.local.dart`
+- `web/google_maps_api.local.js`
+- `android/local.properties`
+
+Tracked example file:
+
+- `lib/core/constants/api_keys.example.dart`
+
+Android local property needed for native maps:
+
+```properties
+GOOGLE_MAPS_API_KEY=your_google_maps_key
 ```
 
-### Required Permissions (Android)
-| Permission | Purpose |
-|-----------|---------|
-| `ACCESS_FINE_LOCATION` | GPS for routes & SOS |
-| `ACCESS_BACKGROUND_LOCATION` | Background SOS location |
-| `RECORD_AUDIO` | Voice SOS & audio monitoring |
-| `SEND_SMS` | Direct emergency SMS |
-| `CALL_PHONE` | Auto-call primary contact |
-| `CAMERA` | Checkpoint photos |
-| `FOREGROUND_SERVICE_DATA_SYNC` | Android 15+ background service |
-| `POST_NOTIFICATIONS` | Android 13+ notifications |
+### Firebase config
 
----
+Firebase runtime config is expected from local machine files, not from tracked source.
 
-## 📂 Project Structure
-```
+Local-only files:
+
+- `lib/firebase_options.local.dart`
+- `android/app/google-services.json`
+
+If you need to regenerate them, use FlutterFire or download the platform config from the Firebase project tied to this app.
+
+## Repo cleanup notes
+
+The following were intentionally removed from version control:
+
+- hardcoded Google Maps key usage in tracked source
+- hardcoded OpenWeather key usage in tracked source
+- tracked `google-services.json`
+- generated APK output
+- temporary browser run logs
+- build logs and error dumps
+- headless browser profile folders
+- transient build output
+
+## Project structure
+
+```text
 lib/
-├── core/
-│   ├── services/
-│   │   ├── background_service_manager.dart   # Background shake + mic + disaster
-│   │   └── notification_service.dart         # Local notifications
-│   └── theme/                                # App colors & theme
-├── features/
-│   ├── auth/                                 # Firebase phone auth
-│   ├── disaster/
-│   │   ├── disaster_service.dart             # GDACS RSS + auto-SMS
-│   │   └── disaster_model.dart               # Alert data model
-│   ├── emergency/
-│   │   ├── emergency_alert_service.dart      # Direct SMS + call + 15-min loop
-│   │   ├── shake_detector_service.dart       # Foreground shake SOS
-│   │   ├── voice_emergency_service.dart      # Voice keyword SOS
-│   │   └── emergency_settings_screen.dart    # Contacts + toggles UI
-│   └── home/
-│       ├── home_screen.dart                  # Map + heat maps + directions
-│       ├── directions_service.dart           # Step-level polyline routing
-│       ├── safety_service.dart               # Firestore rating CRUD
-│       └── safety_model.dart                 # Rating data model
-├── router/                                   # go_router setup
-└── main.dart                                 # App entry point
+|-- core/
+|   |-- constants/
+|   |-- services/
+|   `-- theme/
+|-- features/
+|-- router/
+|-- firebase_options.dart
+`-- main.dart
 ```
 
----
+## Notes
 
-## 📄 License
-This project is developed as a **Mobile Application Development Capstone Project**.
-With MIT License
----
+- This repo is set up for local development, not turnkey public deployment.
+- Firebase client config and API files now live outside tracked source where practical.
+- If you clone this repo onto a new machine, you will need to recreate the local config files before the app can run fully.
 
-*SafeRoute — Making every journey safer, together.*
+## License
+
+MIT License. See [LICENSE](./LICENSE).

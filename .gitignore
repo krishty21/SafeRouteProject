@@ -32,6 +32,24 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/android/local.properties
+/android/app/google-services.json
+/lib/core/constants/api_keys.local.dart
+/lib/firebase_options.local.dart
+/web/google_maps_api.local.js
+/.chrome-headless-profile/
+/.edge-headless-profile/
+/SafeRoute-release.apk
+/run_chrome_out.txt
+/run_chrome_err.txt
+/flutter_chrome_run.log
+/flutter_chrome_run.out.log
+/flutter_chrome_run.err.log
+/build_error.txt
+/build_error_utf8.txt
+/build_log.txt
+/errors.txt
+/~$*
 
 # Symbolication related
 app.*.symbols
